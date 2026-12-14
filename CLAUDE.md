@@ -666,6 +666,13 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 - **Regra:** não pôr `loading.tsx` na raiz da cidade nem acima de `p/[produto]`, `c/[categoria]`, `loja/[loja]` ou `conta/[aba]`. Produto e loja são ISR (abrem rápido) e a categoria é renderizada no servidor em cerca de 0,1 s.
 - A cor do tema do navegador (`theme-color`) da identidade vai como `<meta>` no layout da cidade, com `viewport` estático (sem `generateViewport` assíncrono, por precaução).
 
+### 13.22 Produto e loja respondiam 404 na Vercel (14/12/2026)
+- **Problema:** no site publicado (`mkt-local.vercel.app`, projeto `mkt-local` do time AranhaLab), toda página de produto e de loja respondia 404. Home, categorias, busca e ofertas funcionavam. Localmente (`next start`) tudo abria, por isso o erro passou nos testes.
+- **Causa:** `export const dynamicParams = false` no layout da cidade (`src/app/[tenant]/layout.tsx`) vale também para as rotas abaixo dele. O build não gerou nenhuma página de produto ou loja (o `generateStaticParams` devolve os 74 produtos, mas o Next não pré-renderizou nenhum; causa exata não confirmada), e com `dynamicParams = false` a Vercel recusa o que não foi gerado. O servidor local é mais tolerante e renderizava mesmo assim.
+- **Correção:** a linha saiu do layout. Produto e loja passam a ser renderizados sob demanda e ficam em cache (ISR de 60 s e 5 min). Pôr `dynamicParams = true` só na página não resolve: o valor do layout prevalece.
+- **Isolamento continua:** cidade não cadastrada é recusada pelo middleware e por `getTenant()`; produto ou loja de outra cidade e id inexistente respondem 404 pela própria página.
+- **Como conferir:** `.next*/prerender-manifest.json`, em `dynamicRoutes`, deve mostrar `fallback: null` para `/[tenant]/p/[produto]` e `/[tenant]/loja/[loja]`. Depois do deploy, `/p/p1` e `/loja/vale-azul` devem responder 200.
+
 ## 14. Infraestrutura **[DECIDIDO 18/11/2026]**
 
 - **Servidor:** uma VPS. **Tudo roda em Docker** (front, back, banco e serviços futuros). Qualquer máquina sobe o ambiente inteiro com `docker compose`, o que facilita trocar de máquina ou receber um novo desenvolvedor.
