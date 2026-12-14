@@ -54,7 +54,10 @@ const limparWorkerNoDev = `
 
 type Params = { params: Promise<{ tenant: string }> };
 
-export const dynamicParams = false; // só cidades cadastradas
+// Sem `dynamicParams = false`: aqui ele valia também para produto e loja, e na Vercel
+// todo produto ou loja não gerado no build respondia 404 (CLAUDE.md §13.22).
+// Cidade não cadastrada continua bloqueada: o middleware recusa o domínio e
+// getTenant() responde "não encontrado".
 export const generateStaticParams = () => TENANT_SLUGS.map((tenant) => ({ tenant }));
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
