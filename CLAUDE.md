@@ -635,14 +635,13 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 - **[DECIDIDO pelo PO]** Painel › Visão geral: o bloco "O que precisa da sua atenção" fica em destaque para não passar despercebido. Fundo `marinho-2` (o mesmo do topo das categorias), texto branco, pesponto, ícone de alerta em círculo na cor do acento, cada item com ícone em caixa clara e realce ao passar o mouse. Textos no singular quando o número é 1 ("1 pedido esperando separação"). Arquivo: `components/painel/TelasOperacao.tsx` (PR #7).
 
 **Estado do repositório para quem continuar (Claude ou Codex)**
-- O repositório de trabalho é **`AranhaLab/cianorte-tem`**. Tudo até o PR #7 está no `main` (PR #6: editor das telas de acesso; PR #7: destaque acima).
-- O remoto `origin` local ainda aponta para `ViniciusAranhaQA/cianorte-tem`, que **não existe mais** ("Repository not found"). Envie com `git push https://github.com/AranhaLab/cianorte-tem.git <branch>` ou ajuste o remoto.
+- O repositório foi renomeado para **`AranhaLab/mkt-local`** (o endereço antigo `AranhaLab/cianorte-tem` redireciona). Nesta pasta (`AranhaProjects/mkt-local`) o `origin` já aponta para ele. Site publicado: `mkt-local.vercel.app`, com deploy automático do `main` (projeto `mkt-local` do time AranhaLab na Vercel).
 - O push usa a credencial salva no Gerenciador de Credenciais do Windows (conta com acesso à AranhaLab). Se ela sumir, abre uma janela de login do GitHub que o dono do projeto precisa concluir; rodar o push numa aba de terminal visível ajuda.
 - A conta do GitHub CLI (`gh`) desta máquina, `vinicius-aranha-tl`, **não é colaboradora** da AranhaLab: não consegue enviar nem abrir PR. O PR é aberto pelo link que o GitHub devolve no push.
 - Padrões: branch `<tipo>/<descricao-curta>` saindo do `main`; commit `#<descrição curta>`; título do PR `[<tipo>] - <Descrição>` (tipos `feat`, `fix` ou `bug`); nada de assinatura de IA em commits e PRs.
 - **Cuidado com o Prettier:** vários arquivos não estão formatados e usam fim de linha CRLF. Rodar `prettier --write` numa pasta inteira reformata arquivos que você não alterou; formate só os arquivos editados.
 - **Builds e testes:** `npm run demo -- <porta>` para apresentar (build em `.next-demo-<porta>`); Playwright usa `.next-e2e`. O build às vezes inclui as pastas `.next-*` no `tsconfig.json`; não comitar essa alteração.
-- **Teste intermitente conhecido:** em `e2e/configuracao-acesso-atributos.spec.ts`, "atributos e variações aprovados viram filtros da categoria" às vezes falha no celular (o clique em "Editar" do produto não abre o editor). Passa ao rodar de novo; a causa não foi investigada.
+- **Teste intermitente conhecido:** em `e2e/configuracao-acesso-atributos.spec.ts`, "atributos e variações aprovados viram filtros da categoria" às vezes falha no celular (o clique em "Editar" do produto não abre o editor). Passa ao rodar de novo; a causa não foi investigada. O mesmo sintoma apareceu em 16/12/2026 em `e2e/editor.spec.ts` ("preço vale na hora…", desktop): o clique em "Editar" não abriu o editor e passou ao rodar de novo. Provável causa comum: clique antes da hidratação da lista de produtos do painel.
 
 ### 13.20 Marca genérica MKT Local para apresentações (27/11/2026)
 - **[DECIDIDO pelo PO]** Para apresentar a investidores, sócios e clientes sem o nome da cidade, o sistema se chama **MKT Local** (MKT = marketplace). Mudam só o nome do sistema, o logo e as cores; produtos, lojas, fotos, categorias, anúncios e textos que citam Cianorte continuam iguais.
@@ -746,13 +745,29 @@ O protótipo anterior (pasta `Marketplace-Local`, v0.16, com 26 documentos) foi 
 
 **Divergência a resolver:** o doc 09 do protótipo anterior fala em "mais de 200 pedidos em um dia" para o selo Indicada. O PRD v0.2 (mais recente) fala em 100. Este projeto segue o **PRD (100)** até decisão do PO.
 
-## Agent Harness — modo supervisionado (adicionar ao final do CLAUDE.md existente)
+## 17. Agentes, skills e Codex (harness) **[DECIDIDO pelo PO 16/12/2026]**
 
-- Antes de alterar código, consulte as decisões e regras vigentes neste documento; preserve distinções `[DECIDIDO]`, `[PROPOSTA]` e `[PENDENTE]`.
-- Para tarefas novas ou alterações de comportamento, apresente plano curto com arquivos, critérios de aceite, testes e riscos; aguarde aprovação do escopo. Depois da aprovação, implemente e corrija dentro do escopo.
-- Solicite aprovação específica antes de instalar dependências, alterar contratos, permissões, autenticação, isolamento por tenant, dados pessoais, pagamentos, migrar banco, executar operações destrutivas, fazer push/merge ou deploy.
-- Utilize `.claude/skills/marketplace-workflow/SKILL.md` como procedimento operacional.
-- Delegue QA e revisão independente após mudanças funcionais; acione Security Review para fluxos sensíveis.
-- Execute os quality gates disponíveis; reporte comandos, resultados e verificações não executadas. Não confunda testes com mocks com validação de produção.
-- Não altere funcionalidades fora do escopo aprovado nem declare backend real sem evidência.
-- Entregue resumo de alterações, testes, riscos e decisões pendentes.
+O trabalho no repositório segue o mesmo padrão para o Claude e para o **Codex**, que passa a ser o agente principal de desenvolvimento. O padrão está em arquivos versionados; nenhum agente depende de memória de conversa.
+
+**Pontos de entrada**
+- `CLAUDE.md` (este arquivo): regras de negócio, decisões e armadilhas. Lido pelo Claude.
+- `AGENTS.md` (raiz): lido automaticamente pelo Codex. Aponta para este arquivo e para as skills, e repete as regras do dono (Git, PR, idioma, aprovações), porque o Codex não lê as instruções pessoais do Claude.
+
+**Dois agentes principais, cada um com a sua skill**
+
+| Agente | Arquivo | Skill | Faz |
+| --- | --- | --- | --- |
+| Arquiteto e desenvolvedor sênior | `.claude/agents/arquiteto-dev.md` | `.claude/skills/desenvolvimento/SKILL.md` | Planeja, implementa, corrige bugs pela causa raiz, roda os gates, revisa o próprio diff e atualiza este arquivo. |
+| Engenheiro de testes | `.claude/agents/engenheiro-testes.md` | `.claude/skills/testes/SKILL.md` | Cria e mantém Vitest e Playwright (390 e 1440 px), regressão de bug, acessibilidade, investiga falhas e confere o site publicado. |
+
+- **Revisores de apoio** (somente leitura): `code-reviewer` em toda mudança funcional e `security-reviewer` em autenticação, tenant, dados pessoais, pagamento, upload, CSP/cabeçalhos e estoque.
+- **Orquestração:** `.claude/skills/marketplace-workflow/SKILL.md` define a sequência: entender → planejar (aprovação do escopo) → implementar (`arquiteto-dev`) → testar (`engenheiro-testes`) → corrigir → revisar → gates → documentar → entregar.
+- Os agentes genéricos `developer` e `qa-engineer` do harness v1 foram substituídos por esses dois. A pasta `agent-harness/` guarda o pacote original e não é usada.
+
+**O que a skill de desenvolvimento garante:** mapa da arquitetura (`lib/api` como única porta de dados, `lib/regras` puras com teste, tokens, tenant), regras inegociáveis (centavos, isolamento por cidade, 44 px, sem rolagem lateral, movimento reduzido), armadilhas do Next já pagas (§13.21 e §13.22), fluxo de correção de bug com reprodução e regressão, ambiente Windows, gates, Git/PR e formato de entrega.
+
+**O que a skill de testes garante:** pirâmide do projeto, padrões de Vitest e Playwright (helpers de `e2e/ajuda.ts`, seletores por papel e rótulo, escopo em `main`, sem `waitForTimeout`), comandos, classificação de falha (defeito, teste desatualizado, intermitente, ambiente), verificação do site publicado e relatório de evidência.
+
+**Gates (CI e local):** lint, typecheck, Vitest e build (`scripts/harness-quality.sh`, rodado pelo `.github/workflows/quality.yml` em todo PR) mais E2E da área. Política e classificação demo/integração/produção: `docs/harness/quality-policy.md`.
+
+**Manutenção:** regra técnica nova ou armadilha descoberta entra aqui (§13.x) e, se mudar o "como fazer", também na skill correspondente. Agente e skill nunca contradizem este arquivo; em conflito, este arquivo vale.

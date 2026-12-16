@@ -18,3 +18,9 @@ Este overlay adiciona agentes, uma Skill e quality gates sem substituir regras o
 - `.claude/settings.json` nega leitura direta de alguns arquivos `.env`; isso não é sandbox nem impede leitura via shell. Revise as permissões e mantenha aprovação humana para comandos sensíveis.
 - Hooks automáticos não são incluídos nesta versão.
 - A proteção de branch deve ser configurada no GitHub separadamente.
+
+## Harness v2 — dois agentes e duas skills (16/12/2026)
+- Agentes principais: `arquiteto-dev` (skill `desenvolvimento`) e `engenheiro-testes` (skill `testes`). Revisores de apoio: `code-reviewer` e `security-reviewer`.
+- Orquestração: skill `marketplace-workflow`.
+- O Codex lê `AGENTS.md` na raiz, que aponta para o `CLAUDE.md` (§17) e para as mesmas skills.
+- Os agentes `developer` e `qa-engineer` da v1 foram substituídos.
