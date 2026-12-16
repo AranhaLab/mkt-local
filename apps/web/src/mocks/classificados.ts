@@ -1,3 +1,4 @@
+import type { Coordenadas } from '@/types/domain';
 import type { Classificado } from '@/lib/regras/classificados';
 
 /**
@@ -221,6 +222,16 @@ export const CLASSIFICADOS: Record<string, Classificado[]> = {
       foto: f('cachorro'),
     },
     {
+      id: 'exemplo-banho-tosa',
+      tipo: 'venda',
+      titulo: 'Banho e tosa com busca em casa',
+      categoriaId: 'pets',
+      descricao:
+        'Banho, tosa higiênica e corte de unhas para cães de pequeno e médio porte. Busco e levo de volta.',
+      bairro: 'Zona 02',
+      precoCentavos: 6000,
+    },
+    {
       id: 'exemplo-tv',
       tipo: 'venda',
       titulo: 'Smart TV 43″',
@@ -262,4 +273,24 @@ export const CLASSIFICADOS: Record<string, Classificado[]> = {
       precoCentavos: 250000,
     },
   ],
+};
+
+/**
+ * Centro aproximado dos bairros, só para ordenar anúncios por proximidade na
+ * demonstração. Coordenadas aproximadas; na versão real vêm da base de bairros da cidade.
+ */
+export const CENTROS_BAIRROS: Record<string, Record<string, Coordenadas>> = {
+  cianorte: {
+    Centro: { latitude: -23.6599, longitude: -52.6051 },
+    'Zona 01': { latitude: -23.6612, longitude: -52.6054 },
+    'Zona 02': { latitude: -23.656, longitude: -52.6 },
+    'Zona 03': { latitude: -23.6703, longitude: -52.6089 },
+    'Zona 04': { latitude: -23.664, longitude: -52.599 },
+    'Zona 05': { latitude: -23.653, longitude: -52.611 },
+    'Zona 06': { latitude: -23.668, longitude: -52.615 },
+    'Zona 07': { latitude: -23.65, longitude: -52.598 },
+    'Jardim Aeroporto': { latitude: -23.647, longitude: -52.62 },
+    'Jardim Universidade': { latitude: -23.6513, longitude: -52.6084 },
+    'Vila Sete': { latitude: -23.672, longitude: -52.596 },
+  },
 };

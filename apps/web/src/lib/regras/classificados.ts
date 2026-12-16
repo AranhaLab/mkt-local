@@ -1,6 +1,6 @@
 import type { NomeIcone } from '@/components/ui/Icone';
-import type { Centavos } from '@/types/domain';
-import { procurarTexto } from './localizacao';
+import type { Centavos, Coordenadas } from '@/types/domain';
+import { distanciaEmKm, procurarTexto } from './localizacao';
 
 /**
  * Classificados (CLAUDE.md §13.25): anúncios gratuitos de pessoas comuns, de produto ou
@@ -11,6 +11,14 @@ import { procurarTexto } from './localizacao';
 export type NaturezaClassificado = 'produto' | 'servico' | 'comida';
 export type EstadoItem = 'novo' | 'usado';
 export type TipoClassificado = 'venda' | 'procura';
+/** Primeiro nível do menu: Serviços ou Produtos. Comida caseira entra em Produtos. */
+export type GrupoClassificado = 'servico' | 'produto';
+
+export const GRUPOS_CLASSIFICADOS: ReadonlyArray<{ id: GrupoClassificado; nome: string; icone: NomeIcone }> =
+  [
+    { id: 'servico', nome: 'Serviços', icone: 'chave' },
+    { id: 'produto', nome: 'Produtos', icone: 'bag' },
+  ];
 
 export interface CategoriaClassificado {
   id: string;
@@ -65,6 +73,13 @@ export const CATEGORIAS_CLASSIFICADOS: readonly CategoriaClassificado[] = [
     exemplos: 'Carreto, mudança, entregas',
   },
   {
+    id: 'pets',
+    nome: 'Pets: banho, tosa e cuidados',
+    icone: 'paw',
+    natureza: 'servico',
+    exemplos: 'Banho e tosa, passeio, hospedagem, adestramento',
+  },
+  {
     id: 'veiculos',
     nome: 'Veículos',
     icone: 'car',
@@ -108,10 +123,10 @@ export const CATEGORIAS_CLASSIFICADOS: readonly CategoriaClassificado[] = [
   },
   {
     id: 'animais',
-    nome: 'Animais e pets',
+    nome: 'Animais e acessórios',
     icone: 'paw',
     natureza: 'produto',
-    exemplos: 'Acessórios, adoção, casinhas',
+    exemplos: 'Filhotes, aves, hamster, adoção, casinhas e acessórios',
   },
   { id: 'outros', nome: 'Outros', icone: 'tag', natureza: 'produto', exemplos: 'O que não se encaixa acima' },
 ];
@@ -141,6 +156,12 @@ export const categoriaClassificado = (id: string): CategoriaClassificado =>
   CATEGORIAS_CLASSIFICADOS.find((c) => c.id === id) ??
   CATEGORIAS_CLASSIFICADOS[CATEGORIAS_CLASSIFICADOS.length - 1]!;
 
+export const grupoDe = (categoriaId: string): GrupoClassificado =>
+  categoriaClassificado(categoriaId).natureza === 'servico' ? 'servico' : 'produto';
+
+export const categoriasDoGrupo = (grupo: GrupoClassificado) =>
+  CATEGORIAS_CLASSIFICADOS.filter((c) => grupoDe(c.id) === grupo);
+
 export const exigeEstado = (categoriaId: string) => categoriaClassificado(categoriaId).natureza === 'produto';
 
 /** Rótulo da negociação conforme a natureza: "À venda"/"Procura-se" ou "Oferece serviço"/"Procura serviço". */
@@ -157,6 +178,7 @@ const CATEGORIA_ANTIGA: Record<string, string> = {
   Veículos: 'veiculos',
   'Casa e móveis': 'casa',
   'Esporte e lazer': 'esporte',
+  'Animais e pets': 'animais',
   Outros: 'outros',
 };
 
@@ -192,6 +214,8 @@ export function normalizarClassificado(bruto: unknown): Classificado | null {
 
 export interface FiltrosClassificados {
   termo?: string;
+  /** Serviços ou Produtos; com categoriaId, vale a categoria. */
+  grupo?: GrupoClassificado;
   categoriaId?: string;
   tipo?: TipoClassificado;
   estado?: EstadoItem;
@@ -209,6 +233,7 @@ export function filtrarClassificados(lista: Classificado[], f: FiltrosClassifica
   return lista.filter((a) => {
     if (a.pausado) return false;
     if (f.categoriaId && a.categoriaId !== f.categoriaId) return false;
+    if (f.grupo && grupoDe(a.categoriaId) !== f.grupo) return false;
     if (f.tipo && a.tipo !== f.tipo) return false;
     if (f.estado && a.estado !== f.estado) return false;
     if (f.bairro && a.bairro !== f.bairro) return false;
@@ -234,3 +259,62 @@ export const bairrosDe = (lista: Classificado[]) =>
   [...new Set(lista.filter((a) => !a.pausado && a.bairro).map((a) => a.bairro))].sort((x, y) =>
     x.localeCompare(y, 'pt-BR'),
   );
+
+/** Quantidade de anúncios visíveis em Serviços e em Produtos. */
+export function contarPorGrupo(lista: Classificado[]): Record<GrupoClassificado, number> {
+  const contagem = { servico: 0, produto: 0 };
+  for (const a of lista) if (!a.pausado) contagem[grupoDe(a.categoriaId)]++;
+  return contagem;
+}
+
+const normalizarBairro = (bairro: string) =>
+  bairro
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('pt-BR')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Centro aproximado do bairro do anúncio (o anúncio só informa o bairro, nunca o endereço). */
+export function centroDoBairro(
+  bairro: string,
+  centros: Record<string, Coordenadas>,
+): Coordenadas | undefined {
+  const alvo = normalizarBairro(bairro);
+  const chave = Object.keys(centros).find((nome) => normalizarBairro(nome) === alvo);
+  return chave ? centros[chave] : undefined;
+}
+
+/** Bairro conhecido mais perto da posição da pessoa. */
+export function bairroMaisProximo(
+  origem: Coordenadas,
+  centros: Record<string, Coordenadas>,
+): string | undefined {
+  let melhor: { nome: string; km: number } | undefined;
+  for (const [nome, centro] of Object.entries(centros)) {
+    const km = distanciaEmKm(origem, centro);
+    if (!melhor || km < melhor.km) melhor = { nome, km };
+  }
+  return melhor?.nome;
+}
+
+export type ClassificadoComDistancia = Classificado & { km: number | null };
+
+/**
+ * Com a localização da pessoa: distância aproximada (em linha reta até o centro do bairro),
+ * mais perto primeiro. Bairro desconhecido fica no fim, e sai da lista quando há raio.
+ */
+export function ordenarPorProximidade(
+  lista: Classificado[],
+  origem: Coordenadas,
+  centros: Record<string, Coordenadas>,
+  raioKm?: number,
+): ClassificadoComDistancia[] {
+  return lista
+    .map((a) => {
+      const centro = centroDoBairro(a.bairro, centros);
+      return { ...a, km: centro ? distanciaEmKm(origem, centro) : null };
+    })
+    .filter((a) => raioKm === undefined || (a.km !== null && a.km <= raioKm))
+    .sort((x, y) => (x.km ?? Infinity) - (y.km ?? Infinity));
+}

@@ -7,6 +7,14 @@ test('a aba pública acompanha a página e se une ao fundo do conteúdo', async 
   const aba = menu.locator('[aria-current="page"]');
   await expect(aba).toHaveText('Marketplace');
   await expect(menu).toHaveCSS('position', isMobile ? 'fixed' : 'static');
+  if (isMobile) {
+    // Barra colada no rodapé da tela, de ponta a ponta.
+    const caixa = await menu.boundingBox();
+    const tela = page.viewportSize()!;
+    expect(caixa!.x).toBe(0);
+    expect(Math.round(caixa!.width)).toBe(tela.width);
+    expect(Math.round(caixa!.y + caixa!.height)).toBe(tela.height);
+  }
 
   for (const nome of ['Classificados', 'Perto de mim']) {
     await menu.getByRole('link', { name: nome, exact: true }).click();

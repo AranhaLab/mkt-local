@@ -14,12 +14,15 @@ export function CartaoClassificado({
   anuncio: a,
   acoes,
   meu = false,
+  distancia,
 }: {
   anuncio: Classificado;
   /** Botões extras (ex.: pausar, editar, excluir em Meus anúncios). */
   acoes?: ReactNode;
   /** Mostra o selo "Seu anúncio". */
   meu?: boolean;
+  /** Distância aproximada até o bairro, quando a pessoa usa a localização. */
+  distancia?: string;
 }) {
   const categoria = categoriaClassificado(a.categoriaId);
   return (
@@ -67,6 +70,7 @@ export function CartaoClassificado({
         <span className="inline-flex items-center gap-1 text-xs text-grafite-2">
           <Icone nome="pin" tamanho="sm" />
           {a.bairro}
+          {distancia && <b className="font-semibold text-verde-texto">· {distancia}</b>}
         </span>
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
           {a.contato && celularValido(a.contato) ? (
