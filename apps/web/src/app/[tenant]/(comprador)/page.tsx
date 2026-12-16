@@ -60,7 +60,7 @@ export default async function Home({ params }: Props) {
     <ConteudoArea>
       <JsonLd dados={jsonLd} />
 
-      <HeroAnuncios anuncios={anuncios('H1')} />
+      <HeroAnuncios anuncios={anuncios('H1')} suavizarTopo />
       <AtalhosCategorias categorias={categorias} sobreposto />
       <FaixaConfianca
         itens={[

@@ -20,6 +20,7 @@ import { MarcaAnunciante } from './MarcaAnunciante';
 export function HeroAnuncios({
   anuncios,
   compacto = false,
+  suavizarTopo,
 }: {
   anuncios: CriativoAnuncio[];
   /**
@@ -27,6 +28,7 @@ export function HeroAnuncios({
    * sem a faixa que se dissolve e sem o espaço dos atalhos sobrepostos.
    */
   compacto?: boolean;
+  suavizarTopo?: boolean;
 }) {
   const trilho = useRef<HTMLDivElement>(null);
   const [ativo, setAtivo] = useState(0);
@@ -102,6 +104,12 @@ export function HeroAnuncios({
                 />
                 <span className="absolute -top-[60px] right-[70px] h-40 w-40 rounded-full border-2 border-dashed border-current opacity-25" />
               </>
+            )}
+            {suavizarTopo && !compacto && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 z-[1] hidden h-12 bg-gradient-to-b from-linho via-linho/35 to-linho/0 lg:block"
+              />
             )}
             {/* Parte de baixo da foto se dissolve na cor da página */}
             {!compacto && (
