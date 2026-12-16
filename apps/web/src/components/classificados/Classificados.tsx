@@ -39,6 +39,9 @@ const POSICAO_BANNER_MEIO = 6;
 const RAIOS_KM = [2, 5, 10];
 const KM = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 const TITULO_FILTRO = 'mb-1.5 text-sm font-bold uppercase tracking-[.06em] text-grafite-2';
+/** Serviços e Produtos: sempre com cara de botão (fundo cinza e contorno); escolhido fica escuro. */
+const botaoGrupo = (on: boolean) =>
+  `flex min-h-toque w-full items-center gap-2.5 rounded-[12px] border border-solid px-2.5 text-left text-sm font-semibold transition-colors ${on ? 'border-marinho bg-marinho text-branco' : 'border-neutro-300 bg-neutro-100 text-marinho shadow-1 hover:border-neutro-400 hover:bg-neutro-150'}`;
 const itemMenu = (on: boolean) =>
   `flex min-h-toque w-full items-center gap-2.5 rounded-[12px] px-2.5 text-left text-sm ${on ? 'bg-marinho font-semibold text-branco' : 'text-grafite hover:bg-neutro-100'}`;
 
@@ -146,7 +149,7 @@ export function Classificados({
     <div className="flex flex-col gap-5">
       <nav aria-label="Categorias dos classificados">
         <h2 className={TITULO_FILTRO}>Categorias</h2>
-        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           <li>
             <button
               type="button"
@@ -176,7 +179,7 @@ export function Classificados({
                       ...(g.id === 'servico' && !on ? { estado: undefined } : {}),
                     })
                   }
-                  className={`${itemMenu(on)} font-semibold`}
+                  className={botaoGrupo(on)}
                 >
                   <Icone nome={g.icone} tamanho="sm" />
                   <span className="flex-1">{g.nome}</span>
