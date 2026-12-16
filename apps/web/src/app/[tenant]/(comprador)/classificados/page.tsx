@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Classificados } from '@/components/classificados/Classificados';
+import { ConteudoArea } from '@/components/layout/comprador/ConteudoArea';
 import { CLASSIFICADOS } from '@/mocks/classificados';
 
 export const metadata: Metadata = {
@@ -17,10 +18,12 @@ export default async function PaginaClassificados({
   const { tenant } = await params;
   const { q } = await searchParams;
   return (
-    <Classificados
-      key={typeof q === 'string' ? q : ''}
-      exemplos={CLASSIFICADOS[tenant] ?? []}
-      consulta={typeof q === 'string' ? q.slice(0, 100) : ''}
-    />
+    <ConteudoArea>
+      <Classificados
+        key={typeof q === 'string' ? q : ''}
+        exemplos={CLASSIFICADOS[tenant] ?? []}
+        consulta={typeof q === 'string' ? q.slice(0, 100) : ''}
+      />
+    </ConteudoArea>
   );
 }

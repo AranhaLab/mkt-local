@@ -9,6 +9,7 @@ import { TAXA_PAGAMENTO as TAXA_PERCENTUAL } from '@/lib/regras/admin';
 import { useAdmin } from '@/stores/admin';
 import { usePainel } from '@/stores/painel';
 import { AguardaPainel, StatusPedido, TituloPainel, avisar } from './Comum';
+import { NumeroAnimado } from './IndicadoresAnimados';
 import { InterruptorVisivel } from './MenuPainel';
 import { useLojaPainel } from './PainelContexto';
 import { LogisticaLoja, UnidadesLoja } from './LogisticaLoja';
@@ -57,32 +58,32 @@ export function Financeiro() {
         }
       />
       <div className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
-        {[
-          ['Vendas', reais(bruto)],
-          ['Comissão da plataforma', `− ${reais(com)}`],
-          ['Taxa de pagamento', `− ${reais(taxa)}`],
-        ].map(([r, v]) => (
+        {([
+          ['Vendas', bruto, 'moeda'],
+          ['Comissão da plataforma', com, 'desconto'],
+          ['Taxa de pagamento', taxa, 'desconto'],
+        ] as const).map(([r, v, formato]) => (
           <div key={r} className="kpi">
             <span className="text-[13px] text-grafite-2">{r}</span>
-            <span className="kpi-valor">{v}</span>
+            <NumeroAnimado valor={v} formato={formato} className="kpi-valor" />
           </div>
         ))}
         <div className="kpi border-marinho bg-marinho text-sobre-marinho">
           <span className="text-[13px]">Líquido para a loja</span>
-          <span className="kpi-valor text-branco">{reais(liq)}</span>
+          <NumeroAnimado valor={liq} formato="moeda" className="kpi-valor text-branco" />
         </div>
       </div>
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div className="card flex flex-col gap-1">
           <span className="text-[13px] text-grafite-2">Disponível para saque</span>
-          <span className="preco-grande text-[28px]">{reais(disponivel)}</span>
+          <NumeroAnimado valor={disponivel} formato="moeda" className="preco-grande text-[28px]" />
           <span className="text-xs text-grafite-2">
             Pedidos concluídos. Prazos reais de repasse dependem do provedor de pagamento.
           </span>
         </div>
         <div className="card flex flex-col gap-1">
           <span className="text-[13px] text-grafite-2">A liberar</span>
-          <span className="preco-grande text-[28px]">{reais(Math.max(0, liq - disponivel))}</span>
+          <NumeroAnimado valor={Math.max(0, liq - disponivel)} formato="moeda" className="preco-grande text-[28px]" />
           <span className="text-xs text-grafite-2">Pedidos pagos ainda não entregues ou retirados.</span>
         </div>
       </div>

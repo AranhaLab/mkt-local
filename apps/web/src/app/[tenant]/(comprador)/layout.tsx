@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Aviso } from '@/components/layout/comprador/Aviso';
 import { BannerCookies } from '@/components/layout/comprador/BannerCookies';
-import { BarraInferior } from '@/components/layout/comprador/BarraInferior';
 import { Cabecalho } from '@/components/layout/comprador/Cabecalho';
 import { Hidratar } from '@/components/layout/comprador/Hidratar';
 import { Rodape } from '@/components/layout/comprador/Rodape';
@@ -36,7 +35,6 @@ export default async function CompradorLayout({
         <div className="mx-auto w-full max-w-container px-4">{children}</div>
       </main>
       <Rodape tenant={tenant} />
-      <BarraInferior />
       <BannerCookies />
       <Sheets categorias={categorias} />
       <Aviso />

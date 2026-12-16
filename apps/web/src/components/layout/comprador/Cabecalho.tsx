@@ -4,6 +4,7 @@ import { Icone } from '@/components/ui/Icone';
 import type { Categoria, CriativoAnuncio, Tenant } from '@/types/domain';
 import { BarraCategorias } from './BarraCategorias';
 import { AcoesTopo, BotaoCep, Busca } from './CabecalhoCliente';
+import { MenuAreas } from './MenuAreas';
 
 /** Faixa utilitária (desktop) + cabeçalho marinho fixo + barra de categorias. */
 export function Cabecalho({
@@ -44,8 +45,12 @@ export function Cabecalho({
       </div>
 
       <header className="sticky top-0 z-30 bg-marinho text-branco">
-        <div className="mx-auto flex max-w-container flex-wrap items-center gap-3 px-4 py-2.5 lg:flex-nowrap lg:gap-5 lg:px-6 lg:py-3">
-          <Link href="/" aria-label={`${tenant.marca} — início`} className="inline-flex items-center py-1">
+        <div className="mx-auto grid max-w-container grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 py-2.5 lg:flex lg:gap-5 lg:px-6 lg:py-3">
+          <Link
+            href="/"
+            aria-label={`${tenant.marca} — início`}
+            className="col-span-2 col-start-1 row-start-1 inline-flex w-fit items-center py-1"
+          >
             <Marca nome={tenant.logo.nome} etiqueta={tenant.logo.etiqueta} />
           </Link>
           <BotaoCep />
@@ -54,19 +59,7 @@ export function Cabecalho({
         </div>
         <BarraCategorias categorias={categorias} letreiro={letreiro} informativos={informativos} />
       </header>
-      <nav aria-label="Áreas do marketplace" className="border-b border-borda bg-branco">
-        <div className="mx-auto grid max-w-container grid-cols-3 px-3 sm:flex sm:gap-x-5 sm:px-4">
-          <Link href="/" className="inline-flex min-h-toque items-center justify-center gap-1.5 px-1 text-sm font-semibold text-marinho sm:px-2">
-            <Icone nome="store" tamanho="sm" className="hidden sm:inline-block" /> Marketplace
-          </Link>
-          <Link href="/classificados" className="inline-flex min-h-toque items-center justify-center gap-1.5 px-1 text-sm font-semibold text-marinho sm:px-2">
-            <Icone nome="tag" tamanho="sm" className="hidden sm:inline-block" /> Classificados
-          </Link>
-          <Link href="/perto" className="inline-flex min-h-toque items-center justify-center gap-1.5 px-1 text-sm font-semibold text-marinho sm:px-2">
-            <Icone nome="pin" tamanho="sm" className="hidden sm:inline-block" /> Perto de mim
-          </Link>
-        </div>
-      </nav>
+      <MenuAreas />
     </>
   );
 }

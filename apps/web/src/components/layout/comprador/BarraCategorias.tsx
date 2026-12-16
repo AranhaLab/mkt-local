@@ -1,6 +1,7 @@
 // @refresh reset
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { LetreiroOfertas, type ItemInformativo } from '@/components/anuncios/LetreiroOfertas';
 import { Icone } from '@/components/ui/Icone';
@@ -50,6 +51,13 @@ function ConteudoBarraCategorias({ categorias, letreiro, informativos }: PropsBa
   return (
     <nav aria-label="Categorias e ofertas" className="bg-marinho-2">
       <div className="relative mx-auto flex min-h-10 max-w-container items-center gap-2 px-4">
+        <Link
+          href="/categorias"
+          className="inline-flex min-h-toque flex-none items-center gap-1.5 px-1 text-sm font-semibold text-branco hover:text-branco lg:hidden"
+        >
+          <Icone nome="grid" tamanho="sm" />
+          Categorias
+        </Link>
         <button
           ref={botaoMega}
           type="button"

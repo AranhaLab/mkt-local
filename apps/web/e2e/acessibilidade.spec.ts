@@ -72,7 +72,7 @@ test('alvos de toque têm pelo menos 44 px no celular', async ({ page, context, 
   });
   await page.goto('/p/p1');
   const pequenos = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('main button, nav[aria-label="Navegação principal"] a')]
+    [...document.querySelectorAll<HTMLElement>('main button, nav[aria-label="Áreas do marketplace"] a')]
       .filter((el) => el.offsetParent !== null)
       .map((el) => ({
         nome: el.getAttribute('aria-label') ?? el.textContent?.trim(),

@@ -90,6 +90,47 @@
  * Ficam como classes porque se repetem em dezenas de telas; o resto é utilitário.
  */
 @layer components {
+  /* A barra flutuante abre para cima. No desktop, a aba abre para baixo. */
+  .aba-area-ativa::before,
+  .aba-area-ativa::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+  }
+
+  .aba-area-ativa::before {
+    right: 100%;
+    border-top-right-radius: 18px;
+    box-shadow: 6px -6px 0 6px rgb(var(--c-linho));
+  }
+
+  .aba-area-ativa::after {
+    left: 100%;
+    border-top-left-radius: 18px;
+    box-shadow: -6px -6px 0 6px rgb(var(--c-linho));
+  }
+
+  @screen lg {
+    .aba-area-ativa::before,
+    .aba-area-ativa::after {
+      top: auto;
+      bottom: 0;
+    }
+
+    .aba-area-ativa::before {
+      border-radius: 0 0 18px;
+      box-shadow: 6px 6px 0 6px rgb(var(--c-linho));
+    }
+
+    .aba-area-ativa::after {
+      border-radius: 0 0 0 18px;
+      box-shadow: -6px 6px 0 6px rgb(var(--c-linho));
+    }
+  }
+
   /* Botões — alvo mínimo de toque 44 px */
   .btn {
     @apply inline-flex min-h-toque items-center justify-center gap-2 rounded-[12px] border-0 px-[18px] text-center text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
