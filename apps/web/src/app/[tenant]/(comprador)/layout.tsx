@@ -31,7 +31,8 @@ export default async function CompradorLayout({
     <TenantProvider tenant={tenant}>
       <Hidratar />
       <Cabecalho tenant={tenant} categorias={categorias} letreiro={letreiro} />
-      <main className="pb-bottom-nav lg:pb-0">
+      {/* overflow-x-clip: o banner da home vai de ponta a ponta sem criar rolagem lateral */}
+      <main className="overflow-x-clip pb-bottom-nav lg:pb-0">
         <div className="mx-auto w-full max-w-container px-4">{children}</div>
       </main>
       <Rodape tenant={tenant} />

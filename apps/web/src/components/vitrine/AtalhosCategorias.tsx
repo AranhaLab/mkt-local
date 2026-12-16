@@ -11,7 +11,14 @@ import { useCategorias } from '@/stores/categorias';
  * sobrava uma categoria sozinha na segunda linha). Desliza no toque; no computador,
  * setas aparecem só quando há mais categorias do que cabem.
  */
-export function AtalhosCategorias({ categorias }: { categorias: Categoria[] }) {
+export function AtalhosCategorias({
+  categorias,
+  sobreposto = false,
+}: {
+  categorias: Categoria[];
+  /** Home: cartão branco que sobe por cima da parte de baixo do banner principal. */
+  sobreposto?: boolean;
+}) {
   const categoriasAtuais = useCategorias(categorias);
   const trilho = useRef<HTMLUListElement>(null);
   const [limites, setLimites] = useState({ inicio: true, fim: true });
@@ -47,7 +54,14 @@ export function AtalhosCategorias({ categorias }: { categorias: Categoria[] }) {
   );
 
   return (
-    <section className="relative my-[26px]" aria-label="Categorias">
+    <section
+      className={
+        sobreposto
+          ? 'relative z-10 -mt-[76px] mb-[26px] rounded-xl bg-branco px-3 pb-2 pt-3 shadow-2 lg:-mt-[136px] lg:px-5 lg:pb-3 lg:pt-4'
+          : 'relative my-[26px]'
+      }
+      aria-label="Categorias"
+    >
       {!limites.inicio && seta(-1)}
       <ul
         ref={trilho}
