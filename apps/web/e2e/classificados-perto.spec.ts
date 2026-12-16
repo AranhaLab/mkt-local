@@ -1,44 +1,108 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { abrirMenu, entrarComoLojista, primeiraVisita } from './ajuda';
 
-test('classificados: divulga uma procura grátis, filtra, persiste e remove', async ({ page }) => {
+const COMPRADOR = {
+  id: 'u-classificados',
+  nome: 'Ana Souza',
+  email: 'ana@exemplo.com',
+  cpf: '',
+  celular: '44999990000',
+  marketing: false,
+  endereco: null,
+};
+
+/** Usuário comum logado (não precisa ser lojista), mantendo o que já estiver salvo. */
+async function entrarComoComprador(page: Page) {
+  await page.evaluate((usuario) => {
+    const salvo = JSON.parse(localStorage.getItem('ct-comprador-v1') ?? '{"state":{},"version":0}');
+    salvo.state = { ...salvo.state, usuario };
+    localStorage.setItem('ct-comprador-v1', JSON.stringify(salvo));
+  }, COMPRADOR);
+}
+
+/** No celular, os filtros ficam atrás do botão "Filtros"; no computador, no menu lateral. */
+async function abrirFiltros(page: Page) {
+  const botao = page.getByRole('button', { name: /^Filtros/ });
+  if ((await botao.isVisible()) && (await botao.getAttribute('aria-expanded')) !== 'true')
+    await botao.click();
+}
+
+test('classificados: anunciar exige conta, publica com categoria e estado, gerencia em Meus anúncios', async ({
+  page,
+}) => {
   await primeiraVisita(page);
   await page
     .getByRole('navigation', { name: 'Áreas do marketplace' })
     .getByRole('link', { name: 'Classificados' })
     .click();
-  await page.getByRole('button', { name: 'Anunciar grátis' }).click();
+  // Sem login: "Anunciar grátis" leva para Entrar e volta para o formulário depois.
+  await page.getByRole('main').getByRole('link', { name: 'Anunciar grátis' }).click();
+  await expect(page).toHaveURL(/\/entrar\?next=%2Fclassificados%3Fanunciar%3D1/);
+
+  await entrarComoComprador(page);
+  await page.goto('/classificados?anunciar=1');
   const formulario = page.getByRole('form', { name: 'Novo anúncio' });
-  await formulario.getByLabel('Tipo de anúncio').selectOption('procura');
-  await formulario.getByLabel('Categoria', { exact: true }).selectOption('Eletrônicos');
+  await formulario.getByLabel('Categoria', { exact: true }).selectOption('eletronicos');
+  await formulario.getByRole('button', { name: 'Quero comprar' }).click();
   await formulario.getByLabel('Título').fill('Procuro PC para edição');
   await formulario.getByLabel('Orçamento em reais (opcional)').fill('2.400,00');
   await formulario.getByLabel('Bairro').fill('Centro');
   await formulario.getByLabel('Descrição').fill('Computador para edição de fotos e vídeos.');
-  await formulario.getByLabel('WhatsApp com DDD').fill('(44) 99999-0000');
+  await expect(formulario.getByLabel('WhatsApp com DDD')).toHaveValue('44999990000');
   await formulario.getByRole('checkbox').check();
+  // Produto sem estado não publica.
   await formulario.getByRole('button', { name: 'Publicar grátis' }).click();
-  await expect(page.getByText('Anúncio publicado neste navegador.')).toBeVisible();
+  await expect(formulario.getByRole('alert')).toContainText('novo ou usado');
+  await formulario.getByRole('button', { name: 'Usado' }).click();
+  await formulario.getByRole('button', { name: 'Publicar grátis' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Anúncio publicado' })).toBeVisible();
 
   await page.reload();
   await page.getByLabel('Buscar nos classificados').fill('edicao');
-  await page.getByLabel('Negociação').selectOption('procura');
+  await abrirFiltros(page);
+  await page.getByLabel('Procura-se').check();
   const anuncio = page
     .getByRole('article')
     .filter({ has: page.getByRole('heading', { name: 'Procuro PC para edição' }) });
   await expect(anuncio).toContainText('Até R$ 2.400,00');
-  await expect(anuncio.getByRole('link', { name: 'Conversar no WhatsApp' })).toHaveAttribute(
+  await expect(anuncio).toContainText('Usado');
+  await expect(anuncio).toContainText('Seu anúncio');
+  await expect(anuncio.getByRole('link', { name: /Conversar no WhatsApp/ })).toHaveAttribute(
     'href',
     'https://wa.me/5544999990000',
   );
-  await page.getByLabel('Negociação').selectOption('venda');
-  await expect(anuncio).toHaveCount(0);
-  await page.getByLabel('Negociação').selectOption('procura');
+
+  // Meus anúncios: pausar tira da lista pública; excluir remove de vez.
+  await page.goto('/conta/anuncios');
+  const meu = page
+    .getByRole('article')
+    .filter({ has: page.getByRole('heading', { name: 'Procuro PC para edição' }) });
+  await meu.getByRole('button', { name: 'Pausar Procuro PC para edição' }).click();
+  await expect(meu).toContainText('Pausado');
+  await page.goto('/classificados?q=edicao');
+  await expect(page.getByRole('heading', { name: 'Procuro PC para edição' })).toHaveCount(0);
+  await page.goto('/conta/anuncios');
   page.once('dialog', (dialog) => dialog.accept());
-  await anuncio.getByRole('button', { name: /Remover anúncio/ }).click();
-  await expect(anuncio).toHaveCount(0);
-  await page.reload();
-  await expect(anuncio).toHaveCount(0);
+  await meu.getByRole('button', { name: 'Excluir Procuro PC para edição' }).click();
+  await expect(meu).toHaveCount(0);
+  await expect(page.getByText('Você ainda não anunciou')).toBeVisible();
+});
+
+test('classificados: categorias no menu, serviços e as duas faixas patrocinadas', async ({ page }) => {
+  await primeiraVisita(page);
+  await page.goto('/classificados');
+  await expect(page.locator('[data-anuncio="CL1"]')).toContainText('Patrocinado');
+  await expect(page.locator('[data-anuncio="CL2"]')).toContainText('Patrocinado');
+  await abrirFiltros(page);
+  await page
+    .getByRole('navigation', { name: 'Categorias dos classificados' })
+    .getByRole('button', { name: /Reformas e reparos/ })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Pintura residencial e comercial' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sofá 3 lugares de veludo verde' })).toHaveCount(0);
+  await expect(
+    page.getByRole('article').filter({ hasText: 'Pintura residencial e comercial' }),
+  ).toContainText('Oferece serviço');
 });
 
 test('perto de mim: pesquisa pela busca geral e ordena oficinas pelo GPS', async ({ page, context }) => {

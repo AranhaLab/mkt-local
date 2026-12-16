@@ -155,7 +155,7 @@ export interface ComponenteKit {
 }
 
 /* ---------- Publicidade ---------- */
-export type VagaId = 'H1' | 'M1' | 'M2' | 'C1' | 'K1' | 'L1' | 'T1';
+export type VagaId = 'H1' | 'M1' | 'M2' | 'C1' | 'K1' | 'L1' | 'T1' | 'CL1' | 'CL2';
 export type StatusVaga = 'disponivel' | 'leilao' | 'ocupado';
 
 /** [PROPOSTA] Como a vaga é comprada: só por lance (H1) ou compra direta pelo valor de tabela. */
@@ -165,7 +165,7 @@ export interface VagaAnuncio {
   id: VagaId;
   modoCompra: ModoCompraVaga;
   nome: string;
-  pagina: 'home' | 'categoria';
+  pagina: 'home' | 'categoria' | 'classificados';
   posicao: string;
   formato: { desktop: string; mobile: string; proporcao: string };
   precoDiaCentavos: Centavos;
