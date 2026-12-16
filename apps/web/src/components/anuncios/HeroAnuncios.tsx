@@ -19,9 +19,15 @@ import { MarcaAnunciante } from './MarcaAnunciante';
  */
 export function HeroAnuncios({
   anuncios,
+  compacto = false,
   suavizarTopo,
 }: {
   anuncios: CriativoAnuncio[];
+  /**
+   * Prévia do editor de arte e da moderação: fica dentro do quadro, sem ponta a ponta,
+   * sem a faixa que se dissolve e sem o espaço dos atalhos sobrepostos.
+   */
+  compacto?: boolean;
   suavizarTopo?: boolean;
 }) {
   const trilho = useRef<HTMLDivElement>(null);
@@ -54,7 +60,7 @@ export function HeroAnuncios({
   return (
     <div
       // Ponta a ponta: sai do container da página (o <main> corta o excesso lateral).
-      className="relative mx-[calc(50%-50vw)]"
+      className={compacto ? 'relative' : 'relative mx-[calc(50%-50vw)]'}
       onMouseEnter={() => setPausado(true)}
       onMouseLeave={() => setPausado(false)}
       onFocusCapture={() => setPausado(true)}
@@ -67,14 +73,18 @@ export function HeroAnuncios({
         onScroll={aoRolar}
         aria-roledescription="carrossel"
         aria-label="Destaques patrocinados"
-        className="sem-barra grid snap-x snap-mandatory auto-cols-[100%] grid-flow-col overflow-x-auto"
+        className={`sem-barra grid snap-x snap-mandatory auto-cols-[100%] grid-flow-col overflow-x-auto ${compacto ? 'rounded-xl' : ''}`}
       >
         {anuncios.map((a, i) => (
           <Link
             key={a.titulo}
             href={a.href}
             data-anuncio={a.vaga}
-            className="relative flex min-h-[360px] snap-start flex-col justify-center overflow-hidden pb-[150px] pt-8 lg:min-h-[500px] lg:pb-[230px] lg:pt-12"
+            className={`relative flex snap-start flex-col justify-center overflow-hidden ${
+              compacto
+                ? 'min-h-[220px] py-[26px] lg:min-h-[320px] lg:py-10'
+                : 'min-h-[360px] pb-[150px] pt-8 lg:min-h-[500px] lg:pb-[230px] lg:pt-12'
+            }`}
             style={{ backgroundColor: a.fundo, color: a.texto }}
           >
             {a.imagem ? (
@@ -95,17 +105,19 @@ export function HeroAnuncios({
                 <span className="absolute -top-[60px] right-[70px] h-40 w-40 rounded-full border-2 border-dashed border-current opacity-25" />
               </>
             )}
-            {suavizarTopo && (
+            {suavizarTopo && !compacto && (
               <span
                 aria-hidden
                 className="pointer-events-none absolute inset-x-0 top-0 z-[1] hidden h-12 bg-gradient-to-b from-linho via-linho/35 to-linho/0 lg:block"
               />
             )}
             {/* Parte de baixo da foto se dissolve na cor da página */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[58%] bg-gradient-to-b from-linho/0 via-linho/70 to-linho"
-            />
+            {!compacto && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[58%] bg-gradient-to-b from-linho/0 via-linho/70 to-linho"
+              />
+            )}
             <span className="relative z-[2] mx-auto flex w-full max-w-container flex-col gap-2.5 px-5 lg:px-[72px]">
               <MarcaAnunciante
                 anuncio={a}
@@ -156,7 +168,13 @@ export function HeroAnuncios({
             <Icone nome={direcao < 0 ? 'chevL' : 'chevR'} />
           </button>
         ))}
-      <div className="absolute inset-x-0 bottom-[84px] z-[3] flex flex-wrap items-center justify-center gap-1.5 px-4 lg:bottom-[150px]">
+      <div
+        className={
+          compacto
+            ? 'mt-2.5 flex flex-wrap items-center justify-center gap-1.5'
+            : 'absolute inset-x-0 bottom-[84px] z-[3] flex flex-wrap items-center justify-center gap-1.5 px-4 lg:bottom-[150px]'
+        }
+      >
         {anuncios.map((a, i) => (
           <button
             type="button"

@@ -675,7 +675,7 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 ### 13.23 Classificados e busca de estabelecimentos próximos (16/12/2026)
 
 - **[DECIDIDO pelo PO]** O MKT Local tem duas áreas além da compra de produtos de lojas: **Classificados** para anúncios gratuitos entre pessoas e **Perto de mim** para encontrar comércio e serviços pelo mapa, incluindo oficinas.
-- **Classificados:** a pessoa pode oferecer um item ou anunciar o que procura, com categoria, bairro, descrição, preço ou orçamento opcional, foto opcional e contato via WhatsApp informado para o anúncio. A negociação é direta. Na demonstração, os novos anúncios ficam no navegador, separados por cidade, e podem ser removidos pelo mesmo navegador.
+- **Classificados:** anúncios gratuitos de pessoas, com negociação direta pelo WhatsApp. Categorias, estado do item, login obrigatório para anunciar, "Meus anúncios" e as faixas CL1/CL2 estão em §13.25.
 - **Perto de mim:** busca por nome, atividade ou bairro. Com autorização de GPS, ordena pela distância aproximada em linha reta. A busca também funciona sem GPS. A posição do visitante fica na tela durante a consulta; a distância do diretório é independente do frete.
 - **Cadastro da unidade:** o lojista pode indicar a atividade e marcar o ponto por GPS ou pelo mapa no cadastro da matriz e de filiais. A alteração de endereço limpa o ponto anterior. Na demonstração, unidades aprovadas de uma loja visível com o ponto marcado entram no diretório do mesmo navegador. Os exemplos existentes são fictícios.
 - **[PENDENTE]** Para uso público, persistir anúncios e pontos no servidor por cidade e responsável, com moderação de anúncios, controle de publicação e armazenamento de mídia. O mapa da demonstração usa OpenStreetMap.
@@ -684,6 +684,13 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
     - Entrada suave do conteúdo de cada área (`ConteudoArea.tsx`) e números do painel que sobem até o valor (`IndicadoresAnimados.tsx`), com a biblioteca `framer-motion`, aprovada pelo PO. Tudo respeita "reduzir movimento" (`useMovimentoReduzido`).
     - Painel › Visão geral ganhou o bloco de pedidos por situação (`PedidosPorSituacao.tsx`).
     - Testes: `e2e/classificados-perto.spec.ts` e `e2e/menu-areas-motion.spec.ts`; a checagem de alvos de toque passou a olhar a navegação "Áreas do marketplace".
+- **[DECIDIDO pelo PO 16/12/2026] Mapa com ícones, rota e mapa grande:**
+    - Cada ponto do mapa e da lista mostra o ícone da atividade em vez de número: igreja, chave (oficina), talheres (restaurante), carrinho (mercado), remédio (farmácia) etc.; atividade sem regra vira sacola (comércio). Regras em `iconeAtividade` (`lib/regras/rota.ts`).
+    - Com "Usar minha localização", o lugar escolhido ganha a **rota de carro pelas ruas** desenhada no mapa, com distância e tempo estimado sem trânsito ("3,2 km · 8 min de carro"). A lista continua em linha reta. Destino a mais de 50 km não pede rota. Falha do serviço mostra a distância em linha reta. "Abrir no mapa" passa a abrir o trajeto no OpenStreetMap.
+    - **Ver mapa grande** abre o mapa em tela cheia dentro da plataforma, com "Voltar para a lista" (também Esc), o trajeto e o resumo da rota.
+    - **Privacidade:** a posição só sai do aparelho para calcular a rota, depois do toque em "Usar minha localização", sem cookies nem referer.
+    - **[PROPOSTA] Serviço de rota da demonstração:** servidor público de demonstração do OSRM (`router.project-osrm.org`, liberado no `connect-src` da CSP), sem garantia de disponibilidade nem limite contratado. **[PENDENTE]** Produção: provedor pago (Google Routes ou Mapbox Directions) chamado pelo back-end, com chave fora do navegador e trânsito em tempo real.
+    - Testes: `rota.test.ts` e `e2e/classificados-perto.spec.ts` (serviço de rota simulado).
 
 ### 13.24 Banner principal da home em destaque (16/12/2026)
 - **[DECIDIDO pelo PO]** Na home do marketplace, o carrossel H1 ficou grande e de ponta a ponta, como nos grandes marketplaces: a parte de baixo da foto se dissolve na cor da página e a fileira de atalhos de categoria, num cartão branco, sobe por cima dessa faixa. Vale só para a home.
@@ -692,6 +699,18 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 - **Setas:** só no computador, nas bordas do container, com o texto afastado delas (`lg:px-[72px]`). No celular as setas cobriam o título; o controle manual é deslizar ou tocar no indicador.
 - **Ponta a ponta sem rolagem lateral:** o banner usa `mx-[calc(50%-50vw)]` e o `<main>` do comprador tem `overflow-x-clip` (corta a sobra da barra de rolagem sem quebrar o cabeçalho fixo).
 - **Teste:** `e2e/anuncios-categoria.spec.ts` usa a seta no computador e o indicador no celular.
+
+### 13.25 Classificados para todos: categorias, conta e faixas pagas (16/12/2026)
+- **[DECIDIDO pelo PO]** Classificados são para pessoas comuns, de **produto e serviço** (pintura, pedreiro, diarista, bolos, aulas, usados…). O marketplace continua sendo das lojas.
+- **Categorias** (`CATEGORIAS_CLASSIFICADOS` em `lib/regras/classificados.ts`, cada uma com ícone): serviços (Reformas e reparos, Limpeza, Beleza, Aulas, Fretes e mudanças), Comida caseira e produtos (Veículos, Imóveis, Eletrônicos, Casa e móveis, Moda, Esporte, Animais, Outros). Categoria é obrigatória no anúncio.
+- **Estado do item:** Novo ou Usado, obrigatório só em produtos (`exigeEstado`). O rótulo da negociação muda pela natureza: serviço "Oferece serviço"/"Procura serviço", comida "Sob encomenda", produto "À venda"/"Procura-se".
+- **Página:** no computador, filtros num menu lateral (categorias com ícone e contagem, negociação, estado, bairro e faixa de valor) e anúncios no centro; no celular, botão "Filtros" abre o mesmo painel. Anúncio pausado nunca aparece na lista pública. `?q=` busca e `?cat=` abre numa categoria.
+- **Anunciar exige conta** de comprador (não precisa ser lojista). Sem login, "Anunciar grátis" vai para Entrar com `?next=/classificados?anunciar=1` e volta com o formulário aberto. O WhatsApp vem preenchido com o celular da conta.
+- **Conta › Meus anúncios** (`/conta/anuncios`): lista os anúncios da pessoa (`autorId`) com Novo anúncio, Editar, Pausar/Reativar e Excluir (pede confirmação). Na lista pública, o próprio anúncio leva o selo "Seu anúncio".
+- **Faixas pagas [PROPOSTA]:** **CL1** no topo (1200 × 220, R$ 300/dia) e **CL2** no meio da lista, depois dos 6 primeiros anúncios (1200 × 180, R$ 150/dia), compra direta, até 2 lojas revezando. Aparecem no mapa "Classificados" do Painel › Anúncios, com a mesma arte, moderação e selo "Patrocinado" das outras vagas. Valores a confirmar com a tabela comercial.
+- **Demonstração:** 24 exemplos fictícios com fotos (`public/classificados`, lista em `fotos-mock.json`). Anúncios novos ficam no navegador (`ct-classificados-v1-<cidade>`); os salvos no formato antigo (categoria por nome) são convertidos ao carregar.
+- **[PENDENTE] Para uso real:** API e banco por cidade e autor, moderação de anúncios, denúncia, limite de anúncios por pessoa, upload de foto em armazenamento privado com checagem do tipo real e expiração de anúncios antigos.
+- **Testes:** Vitest (`classificados.test.ts`) e Playwright (`e2e/classificados-perto.spec.ts`: login obrigatório, estado do item, Meus anúncios com pausar/excluir, categorias e as faixas CL1/CL2).
 
 ## 14. Infraestrutura **[DECIDIDO 18/11/2026]**
 

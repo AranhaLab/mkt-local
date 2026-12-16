@@ -14,8 +14,10 @@ export function PreviaAnuncio({ criativo }: { criativo: CriativoAnuncio }) {
   const vaga = criativo.vaga;
   return (
     <div inert className="pointer-events-none select-none">
-      {vaga === 'H1' && <HeroAnuncios anuncios={[criativo]} />}
-      {(vaga === 'M1' || vaga === 'K1') && <FaixaAnuncio anuncio={criativo} />}
+      {vaga === 'H1' && <HeroAnuncios anuncios={[criativo]} compacto />}
+      {(vaga === 'M1' || vaga === 'K1' || vaga === 'CL1' || vaga === 'CL2') && (
+        <FaixaAnuncio anuncio={criativo} />
+      )}
       {vaga === 'M2' && (
         <div className="max-w-[620px]">
           <DuplaAnuncios anuncios={[criativo]} />

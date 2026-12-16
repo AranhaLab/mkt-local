@@ -145,6 +145,10 @@ export const vitrine = {
   letreiro: (t: string): Promise<CriativoAnuncio[]> =>
     mock((CRIATIVOS[t] ?? []).filter((a) => a.vaga === 'T1')),
 
+  /** GET /v1/vitrine/classificados — anúncios ativos das vagas CL1 (topo) e CL2 (meio) */
+  classificados: (t: string): Promise<CriativoAnuncio[]> =>
+    mock((CRIATIVOS[t] ?? []).filter((a) => a.vaga === 'CL1' || a.vaga === 'CL2')),
+
   /** GET /v1/vitrine/home — seções + anúncios ativos por vaga */
   home: (t: string): Promise<VitrineHome> => {
     const ps = visiveis(t).filter((p) => p.disponibilidade !== 'indisponivel');

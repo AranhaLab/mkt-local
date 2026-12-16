@@ -125,6 +125,40 @@ VAGAS.push({
   ocupadoAte: null,
 });
 
+/** [PROPOSTA] Vagas da página de Classificados (CLAUDE.md §13.25): topo e meio da lista. Valores a confirmar. */
+VAGAS.push(
+  {
+    id: 'CL1',
+    modoCompra: 'direta',
+    nome: 'Topo dos Classificados',
+    pagina: 'classificados',
+    posicao: 'Faixa no topo da página de Classificados, acima da lista',
+    formato: { desktop: '1200 × 220 px', mobile: '800 × 300 px', proporcao: '60:11 (mobile 8:3)' },
+    precoDiaCentavos: 30000,
+    rotacao: 2,
+    status: 'disponivel',
+    lanceAtualCentavos: null,
+    lances: 0,
+    terminaEm: null,
+    ocupadoAte: null,
+  },
+  {
+    id: 'CL2',
+    modoCompra: 'direta',
+    nome: 'Meio dos Classificados',
+    pagina: 'classificados',
+    posicao: 'Faixa entre os anúncios, depois dos 6 primeiros',
+    formato: { desktop: '1200 × 180 px', mobile: '800 × 300 px', proporcao: '20:3 (mobile 8:3)' },
+    precoDiaCentavos: 15000,
+    rotacao: 2,
+    status: 'disponivel',
+    lanceAtualCentavos: null,
+    lances: 0,
+    terminaEm: null,
+    ocupadoAte: null,
+  },
+);
+
 const CRIATIVOS_CIANORTE: CriativoAnuncio[] = [
   {
     vaga: 'H1',
@@ -328,7 +362,39 @@ const anunciosDeCategoria: CriativoAnuncio[] = (CATALOGO.cianorte?.categorias ??
     }));
 });
 
+/** Exemplos das vagas dos Classificados (CL1 e CL2). */
+const anunciosClassificados: CriativoAnuncio[] = [
+  {
+    vaga: 'CL1',
+    titulo: 'Vai reformar? Tem material e ferramenta perto de você',
+    sub: 'Tintas, argamassa e ferramentas com entrega no mesmo dia',
+    cta: 'Ver ofertas',
+    fundo: '#2F3B2C',
+    texto: '#FFFFFF',
+    href: '/loja/casa-obra',
+    imagem: '/anuncios/h1-reforma.webp', // foto ilustrativa (Unsplash)
+    anunciante: 'Casa & Obra Noroeste',
+    marca: marcaDe('casa-obra'),
+    modo: 'montar',
+    efeito: 'veu',
+  },
+  {
+    vaga: 'CL2',
+    titulo: 'Troque de celular com garantia de loja',
+    sub: 'Parcelamos em até 10x e você retira hoje',
+    cta: 'Conhecer',
+    fundo: '#EAF0FA',
+    texto: '#14213D',
+    href: '/loja/ponto-cel',
+    imagem: '/anuncios/m2-celular.webp', // foto ilustrativa (Unsplash)
+    anunciante: 'Ponto do Celular',
+    marca: marcaDe('ponto-cel'),
+    modo: 'montar',
+    efeito: 'veu',
+  },
+];
+
 export const CRIATIVOS: Record<string, CriativoAnuncio[]> = {
-  cianorte: [...CRIATIVOS_CIANORTE, ...anunciosDeCategoria],
+  cianorte: [...CRIATIVOS_CIANORTE, ...anunciosDeCategoria, ...anunciosClassificados],
   maringa: [],
 };

@@ -1,219 +1,347 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Fragment, useEffect, useState } from 'react';
+import { FaixaAnuncio } from '@/components/anuncios/FaixaAnuncio';
 import { useTenant } from '@/components/providers/TenantProvider';
 import { CabecalhoPagina, CaixaVazia } from '@/components/ui/Basicos';
 import { Icone } from '@/components/ui/Icone';
-import { celularValido, soDigitos } from '@/lib/regras/cadastro';
-import { CATEGORIAS_CLASSIFICADOS, type Classificado } from '@/lib/regras/classificados';
-import { reais } from '@/lib/regras/dinheiro';
-import { procurarTexto } from '@/lib/regras/localizacao';
+import {
+  CATEGORIAS_CLASSIFICADOS,
+  ESTADOS_ITEM,
+  bairrosDe,
+  contarPorCategoria,
+  filtrarClassificados,
+  type Classificado,
+  type EstadoItem,
+  type FiltrosClassificados,
+  type TipoClassificado,
+} from '@/lib/regras/classificados';
+import { paraCentavos } from '@/lib/regras/dinheiro';
+import { linkEntrar } from '@/lib/regras/redirecionamento';
+import { useClassificadosLocais } from '@/stores/classificados';
+import { useComprador } from '@/stores/comprador';
+import type { CriativoAnuncio } from '@/types/domain';
+import { CartaoClassificado } from './CartaoClassificado';
 import { FormClassificado } from './FormClassificado';
 
-function carregar(chave: string): Classificado[] {
-  try {
-    const salvo: unknown = JSON.parse(localStorage.getItem(chave) ?? '[]');
-    return Array.isArray(salvo) ? salvo : [];
-  } catch {
-    return [];
-  }
-}
+/** Depois de quantos anúncios entra a faixa CL2 (CLAUDE.md §13.25). */
+const POSICAO_BANNER_MEIO = 6;
 
-export function Classificados({ exemplos, consulta }: { exemplos: Classificado[]; consulta: string }) {
+/**
+ * Classificados (CLAUDE.md §13.25): anúncios gratuitos de pessoas comuns, de produto ou
+ * serviço. Filtros no menu lateral (computador) ou em painel recolhível (celular).
+ * Publicar exige conta de usuário (não precisa ser lojista).
+ */
+export function Classificados({
+  exemplos,
+  consulta,
+  categoriaInicial,
+  abrirFormulario,
+  anuncios,
+}: {
+  exemplos: Classificado[];
+  consulta: string;
+  categoriaInicial: string;
+  abrirFormulario: boolean;
+  anuncios: CriativoAnuncio[];
+}) {
   const tenant = useTenant();
-  const chave = `ct-classificados-v1-${tenant.slug}`;
-  const [locais, setLocais] = useState<Classificado[]>([]);
-  const [termo, setTermo] = useState(consulta);
-  const [tipo, setTipo] = useState('');
-  const [categoria, setCategoria] = useState('');
+  const usuario = useComprador((s) => (s.hidratado ? s.usuario : null));
+  const hidratado = useComprador((s) => s.hidratado);
+  const { lista: locais, publicar } = useClassificadosLocais(tenant.slug);
+  const [filtros, setFiltros] = useState<FiltrosClassificados>({
+    termo: consulta,
+    categoriaId: CATEGORIAS_CLASSIFICADOS.some((c) => c.id === categoriaInicial)
+      ? categoriaInicial
+      : undefined,
+  });
+  const [precos, setPrecos] = useState({ min: '', max: '' });
   const [formulario, setFormulario] = useState(false);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [aviso, setAviso] = useState('');
 
+  // Volta do login com ?anunciar=1: abre o formulário direto.
   useEffect(() => {
-    const atualizar = () => setLocais(carregar(chave));
-    atualizar();
-    const sincronizar = (e: StorageEvent) => {
-      if (e.key === chave || e.key === null) atualizar();
-    };
-    window.addEventListener('storage', sincronizar);
-    return () => window.removeEventListener('storage', sincronizar);
-  }, [chave]);
+    if (abrirFormulario && usuario) setFormulario(true);
+  }, [abrirFormulario, usuario]);
 
-  function salvar(lista: Classificado[]) {
-    localStorage.setItem(chave, JSON.stringify(lista));
-    setLocais(lista);
-  }
+  const todos = [...locais, ...exemplos];
+  const lista = filtrarClassificados(todos, filtros);
+  const contagem = contarPorCategoria(todos);
+  const bairros = bairrosDe(todos);
+  const ativos = [
+    filtros.categoriaId,
+    filtros.tipo,
+    filtros.estado,
+    filtros.bairro,
+    filtros.precoMin,
+    filtros.precoMax,
+  ].filter((v) => v !== undefined).length;
+  const mudar = (m: Partial<FiltrosClassificados>) => setFiltros((f) => ({ ...f, ...m }));
+  const aplicarPreco = (campo: 'min' | 'max', texto: string) => {
+    setPrecos((p) => ({ ...p, [campo]: texto }));
+    const centavos = texto.trim() ? paraCentavos(texto) : null;
+    mudar(campo === 'min' ? { precoMin: centavos ?? undefined } : { precoMax: centavos ?? undefined });
+  };
+  const limpar = () => {
+    setFiltros({ termo: filtros.termo });
+    setPrecos({ min: '', max: '' });
+  };
 
-  function publicar(anuncio: Classificado) {
-    salvar([anuncio, ...carregar(chave)]);
-    setFormulario(false);
-    setTermo('');
-    setTipo('');
-    setCategoria('');
-    setAviso('Anúncio publicado neste navegador.');
-  }
+  const bannerTopo = anuncios.find((a) => a.vaga === 'CL1');
+  const bannerMeio = anuncios.find((a) => a.vaga === 'CL2');
 
-  function remover(anuncio: Classificado) {
-    if (!window.confirm(`Remover o anúncio “${anuncio.titulo}”?`)) return;
-    try {
-      salvar(carregar(chave).filter((a) => a.id !== anuncio.id));
-      setAviso('Anúncio removido.');
-    } catch {
-      setAviso('Não foi possível remover o anúncio. Tente novamente.');
-    }
-  }
+  const botaoAnunciar = usuario ? (
+    <button
+      type="button"
+      className="btn btn-primary"
+      aria-expanded={formulario}
+      onClick={() => {
+        setFormulario(!formulario);
+        setAviso('');
+      }}
+    >
+      <Icone nome={formulario ? 'x' : 'plus'} tamanho="sm" />
+      {formulario ? 'Fechar formulário' : 'Anunciar grátis'}
+    </button>
+  ) : (
+    <Link href={linkEntrar('/classificados?anunciar=1')} className="btn btn-primary">
+      <Icone nome="plus" tamanho="sm" />
+      Anunciar grátis
+    </Link>
+  );
 
-  const idsLocais = new Set(locais.map((a) => a.id));
-  const anuncios = [...locais, ...exemplos].filter(
-    (a) =>
-      (!tipo || a.tipo === tipo) &&
-      (!categoria || a.categoria === categoria) &&
-      procurarTexto(termo, `${a.titulo} ${a.descricao} ${a.bairro} ${a.categoria}`),
+  const painelFiltros = (
+    <div className="flex flex-col gap-5">
+      <nav aria-label="Categorias dos classificados">
+        <h2 className="mb-2 text-sm font-bold uppercase tracking-[.06em] text-grafite-2">Categorias</h2>
+        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+          <li>
+            <button
+              type="button"
+              aria-pressed={!filtros.categoriaId}
+              onClick={() => mudar({ categoriaId: undefined })}
+              className={`flex min-h-toque w-full items-center gap-2.5 rounded-[12px] px-2.5 text-left text-sm ${!filtros.categoriaId ? 'bg-marinho font-semibold text-branco' : 'text-grafite hover:bg-neutro-100'}`}
+            >
+              <Icone nome="grid" tamanho="sm" />
+              <span className="flex-1">Todas</span>
+              <span className="text-xs opacity-80">{todos.filter((a) => !a.pausado).length}</span>
+            </button>
+          </li>
+          {CATEGORIAS_CLASSIFICADOS.map((c) => {
+            const on = filtros.categoriaId === c.id;
+            return (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => mudar({ categoriaId: on ? undefined : c.id })}
+                  className={`flex min-h-toque w-full items-center gap-2.5 rounded-[12px] px-2.5 text-left text-sm ${on ? 'bg-marinho font-semibold text-branco' : 'text-grafite hover:bg-neutro-100'}`}
+                >
+                  <Icone nome={c.icone} tamanho="sm" />
+                  <span className="flex-1">{c.nome}</span>
+                  <span className="text-xs opacity-80">{contagem[c.id] ?? 0}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-bold uppercase tracking-[.06em] text-grafite-2">
+          Negociação
+        </legend>
+        {(
+          [
+            [undefined, 'Todos'],
+            ['venda', 'Ofertas e vendas'],
+            ['procura', 'Procura-se'],
+          ] as Array<[TipoClassificado | undefined, string]>
+        ).map(([valor, rotulo]) => (
+          <label key={rotulo} className="flex min-h-toque items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="filtro-tipo"
+              checked={filtros.tipo === valor}
+              onChange={() => mudar({ tipo: valor })}
+            />
+            {rotulo}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-bold uppercase tracking-[.06em] text-grafite-2">
+          Estado do item
+        </legend>
+        {(
+          [
+            [undefined, 'Qualquer'],
+            ...(Object.entries(ESTADOS_ITEM) as Array<[EstadoItem, string]>),
+          ] as Array<[EstadoItem | undefined, string]>
+        ).map(([valor, rotulo]) => (
+          <label key={rotulo} className="flex min-h-toque items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="filtro-estado"
+              checked={filtros.estado === valor}
+              onChange={() => mudar({ estado: valor })}
+            />
+            {rotulo}
+          </label>
+        ))}
+      </fieldset>
+      <div className="campo">
+        <label
+          htmlFor="filtro-bairro"
+          className="text-sm font-bold uppercase tracking-[.06em] text-grafite-2"
+        >
+          Bairro
+        </label>
+        <select
+          id="filtro-bairro"
+          className="input"
+          value={filtros.bairro ?? ''}
+          onChange={(e) => mudar({ bairro: e.target.value || undefined })}
+        >
+          <option value="">Todos os bairros</option>
+          {bairros.map((b) => (
+            <option key={b}>{b}</option>
+          ))}
+        </select>
+      </div>
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-bold uppercase tracking-[.06em] text-grafite-2">
+          Valor (R$)
+        </legend>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="campo text-sm">
+            Mínimo
+            <input
+              className="input"
+              inputMode="decimal"
+              value={precos.min}
+              onChange={(e) => aplicarPreco('min', e.target.value)}
+            />
+          </label>
+          <label className="campo text-sm">
+            Máximo
+            <input
+              className="input"
+              inputMode="decimal"
+              value={precos.max}
+              onChange={(e) => aplicarPreco('max', e.target.value)}
+            />
+          </label>
+        </div>
+      </fieldset>
+      {ativos > 0 && (
+        <button type="button" className="btn btn-ghost btn-sm min-h-toque" onClick={limpar}>
+          Limpar filtros
+        </button>
+      )}
+    </div>
   );
 
   return (
     <>
-      <CabecalhoPagina
-        titulo="Classificados"
-        acao={
-          <button
-            type="button"
-            className="btn btn-primary"
-            aria-expanded={formulario}
-            onClick={() => {
-              setFormulario(!formulario);
-              setAviso('');
-            }}
-          >
-            <Icone nome={formulario ? 'x' : 'plus'} tamanho="sm" />
-            {formulario ? 'Fechar formulário' : 'Anunciar grátis'}
-          </button>
-        }
-      />
-      <p className="mt-3 max-w-2xl text-grafite-2">
-        Compre e venda entre pessoas de {tenant.nome}. Publique gratuitamente e combine a negociação direto
-        com quem anunciou.
+      <CabecalhoPagina titulo="Classificados" acao={botaoAnunciar} />
+      <p className="mt-2 max-w-3xl text-grafite-2">
+        Produtos e serviços de pessoas de {tenant.nome}: pintura, pedreiro, diarista, bolos, aulas, usados e
+        muito mais. Anunciar é grátis; a negociação é direto com quem anunciou.
       </p>
-      <p className="mt-1 text-sm text-grafite-2">
-        Modo demonstração. Novos anúncios são salvos neste navegador.
-      </p>
+      {hidratado && !usuario && (
+        <p className="mt-1 text-sm text-grafite-2">
+          Para anunciar, <Link href={linkEntrar('/classificados?anunciar=1')}>entre ou crie sua conta</Link>.
+          Não precisa ser lojista.
+        </p>
+      )}
       <p role="status" className="my-2 text-sm font-semibold text-verde-texto">
         {aviso}
       </p>
-      {formulario && <FormClassificado publicar={publicar} />}
-      <section
-        aria-label="Filtros de classificados"
-        className="my-5 grid grid-cols-2 items-end gap-3 rounded-xl border border-borda bg-branco p-4 sm:grid-cols-[2fr_1fr_1fr]"
-      >
-        <div className="campo col-span-2 sm:col-span-1">
+      {formulario && usuario && (
+        <FormClassificado
+          autorId={usuario.id}
+          contatoPadrao={usuario.celular}
+          publicar={(anuncio) => {
+            publicar(anuncio);
+            setFormulario(false);
+            setAviso('Anúncio publicado. Você pode editar ou pausar em Conta › Meus anúncios.');
+          }}
+          cancelar={() => setFormulario(false)}
+        />
+      )}
+
+      {bannerTopo && (
+        <div className="my-4">
+          <FaixaAnuncio anuncio={bannerTopo} />
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <div className="campo min-w-0 flex-[1_1_240px] lg:max-w-[560px]">
           <label htmlFor="classificado-busca">Buscar nos classificados</label>
           <input
             id="classificado-busca"
             type="search"
             className="input"
-            value={termo}
+            value={filtros.termo ?? ''}
             maxLength={100}
-            placeholder="Ex.: TV, computador ou carro"
-            onChange={(e) => setTermo(e.target.value)}
+            placeholder="Ex.: pintor, bolo, bicicleta"
+            onChange={(e) => mudar({ termo: e.target.value })}
           />
         </div>
-        <div className="campo">
-          <label htmlFor="classificado-filtro-tipo">Negociação</label>
-          <select
-            id="classificado-filtro-tipo"
-            className="input"
-            value={tipo}
-            onChange={(e) => setTipo(e.target.value)}
-          >
-            <option value="">Todos os anúncios</option>
-            <option value="venda">À venda</option>
-            <option value="procura">Procura-se</option>
-          </select>
-        </div>
-        <div className="campo">
-          <label htmlFor="classificado-filtro-categoria">Categoria do anúncio</label>
-          <select
-            id="classificado-filtro-categoria"
-            className="input"
-            value={categoria}
-            onChange={(e) => setCategoria(e.target.value)}
-          >
-            <option value="">Todas as categorias</option>
-            {CATEGORIAS_CLASSIFICADOS.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </div>
-      </section>
-      {anuncios.length ? (
-        <ul className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {anuncios.map((a) => (
-            <li key={a.id} className="card flex min-w-0 flex-col overflow-hidden p-0">
-              {a.foto ? (
-                // A foto local é uma URL data, e os exemplos usam fotos estáticas do protótipo.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={a.foto}
-                  alt=""
-                  loading="lazy"
-                  className="aspect-[5/2] w-full bg-azul-nevoa object-cover"
-                />
-              ) : (
-                <div
-                  className="grid aspect-[5/2] place-items-center bg-azul-nevoa text-azul"
-                  aria-hidden="true"
-                >
-                  <Icone nome={a.tipo === 'procura' ? 'search' : 'tag'} tamanho="lg" />
-                </div>
-              )}
-              <article className="flex grow flex-col gap-2 p-4">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="pill pill-indicada">{a.tipo === 'venda' ? 'À venda' : 'Procura-se'}</span>
-                  <span className="text-grafite-2">{a.categoria}</span>
-                </div>
-                <h2 className="break-words text-lg font-bold text-marinho">{a.titulo}</h2>
-                <p className="text-sm text-grafite-2">{a.bairro}</p>
-                <p className="font-bold text-marinho">
-                  {a.precoCentavos === null
-                    ? 'Valor a combinar'
-                    : `${a.tipo === 'procura' ? 'Até ' : ''}${reais(a.precoCentavos)}`}
-                </p>
-                <p className="grow whitespace-pre-line break-words text-sm text-grafite-2">{a.descricao}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  {a.contato && celularValido(a.contato) ? (
-                    <a
-                      href={`https://wa.me/55${soDigitos(a.contato)}`}
-                      className="btn btn-primary btn-sm"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <Icone nome="chat" tamanho="sm" /> Conversar no WhatsApp
-                    </a>
-                  ) : (
-                    <span className="text-xs text-grafite-2">Anúncio de exemplo</span>
+        <button
+          type="button"
+          className="btn btn-ghost min-h-toque lg:hidden"
+          aria-expanded={filtrosAbertos}
+          aria-controls="filtros-classificados"
+          onClick={() => setFiltrosAbertos(!filtrosAbertos)}
+        >
+          <Icone nome="filter" tamanho="sm" />
+          Filtros{ativos > 0 ? ` (${ativos})` : ''}
+        </button>
+      </div>
+
+      <div className="mt-4 grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+        {/* Um painel só: menu lateral fixo no computador; no celular abre pelo botão "Filtros". */}
+        <aside
+          id="filtros-classificados"
+          aria-label="Filtros de classificados"
+          className={`${filtrosAbertos ? 'block' : 'hidden'} self-start lg:sticky lg:top-24 lg:block`}
+        >
+          <div className="card">{painelFiltros}</div>
+        </aside>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          <p className="m-0 text-sm text-grafite-2" aria-live="polite">
+            {lista.length} {lista.length === 1 ? 'anúncio' : 'anúncios'}
+          </p>
+
+          {lista.length ? (
+            <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 2xl:grid-cols-3">
+              {lista.map((a, i) => (
+                <Fragment key={a.id}>
+                  {i === POSICAO_BANNER_MEIO && bannerMeio && (
+                    <li className="sm:col-span-2 2xl:col-span-3">
+                      <FaixaAnuncio anuncio={bannerMeio} />
+                    </li>
                   )}
-                  {idsLocais.has(a.id) && (
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      aria-label={`Remover anúncio ${a.titulo}`}
-                      onClick={() => remover(a)}
-                    >
-                      Remover
-                    </button>
-                  )}
-                </div>
-              </article>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <CaixaVazia
-          icone="tag"
-          titulo="Nenhum anúncio encontrado"
-          texto="Mude os filtros ou publique o primeiro anúncio desta busca."
-        />
-      )}
+                  <li>
+                    <CartaoClassificado anuncio={a} meu={!!usuario && a.autorId === usuario.id} />
+                  </li>
+                </Fragment>
+              ))}
+            </ul>
+          ) : (
+            <CaixaVazia
+              icone="tag"
+              titulo="Nenhum anúncio encontrado"
+              texto="Mude os filtros ou publique o primeiro anúncio desta busca."
+            />
+          )}
+        </div>
+      </div>
     </>
   );
 }

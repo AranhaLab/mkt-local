@@ -19,6 +19,15 @@ import type { StatusVaga, VagaId } from '@/types/domain';
 import { AguardaPainel, TituloPainel, avisar } from './Comum';
 import { useLojaPainel } from './PainelContexto';
 
+/** Em qual mapa a vaga aparece (CLAUDE.md §9 e §13.25). */
+const paginaDaVaga = (vaga: string | null | undefined): 'home' | 'categoria' | 'classificados' =>
+  vaga === 'K1' || vaga === 'L1' ? 'categoria' : vaga === 'CL1' || vaga === 'CL2' ? 'classificados' : 'home';
+const ROTULO_PAGINA = {
+  home: 'Página inicial',
+  categoria: 'Páginas de categoria',
+  classificados: 'Classificados',
+} as const;
+
 const ROTULO_VAGA: Record<StatusVaga, string> = {
   disponivel: 'Livre',
   leilao: 'Em lance',
@@ -51,15 +60,15 @@ function Conteudo({ vagaInicial }: { vagaInicial?: VagaId }) {
   const campanhas = usePainel((s) => s.campanhas);
   const { loja, categorias } = useLojaPainel();
   const categoria = categorias.find((c) => c.id === loja.categoriaId);
-  const [paginaMapa, setPaginaMapa] = useState<'home' | 'categoria'>(
-    vagaInicial === 'K1' || vagaInicial === 'L1' ? 'categoria' : 'home',
+  const [paginaMapa, setPaginaMapa] = useState<'home' | 'categoria' | 'classificados'>(
+    paginaDaVaga(vagaInicial),
   );
   const { selecionarVaga, definirUnidade, definirQuantidade, contratar, darLance } = usePainel.getState();
 
   useEffect(() => {
     if (vagaInicial) {
       selecionarVaga(vagaInicial);
-      setPaginaMapa(vagaInicial === 'K1' || vagaInicial === 'L1' ? 'categoria' : 'home');
+      setPaginaMapa(paginaDaVaga(vagaInicial));
     }
   }, [vagaInicial, selecionarVaga]);
 
@@ -145,6 +154,17 @@ function Conteudo({ vagaInicial }: { vagaInicial?: VagaId }) {
             >
               Categoria
             </button>
+            <button
+              type="button"
+              className={`chip ${paginaMapa === 'classificados' ? 'chip-on' : ''}`}
+              aria-pressed={paginaMapa === 'classificados'}
+              onClick={() => {
+                setPaginaMapa('classificados');
+                selecionarVaga('CL1');
+              }}
+            >
+              Classificados
+            </button>
           </div>
           {paginaMapa === 'home' && (
             <>
@@ -207,6 +227,36 @@ function Conteudo({ vagaInicial }: { vagaInicial?: VagaId }) {
               </div>
             </>
           )}
+          {paginaMapa === 'classificados' && (
+            <>
+              <span className="mt-2.5">
+                <Rotulo>Classificados</Rotulo>
+              </span>
+              <div className="h-[26px] rounded-[8px] bg-marinho" />
+              <Vaga id="T1" altura={22} />
+              <Vaga id="CL1" altura={44} />
+              <div className="flex gap-1.5">
+                <div className="flex w-[38px] flex-col gap-1">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="h-[14px] rounded-[4px] bg-neutro-200" />
+                  ))}
+                </div>
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="h-[44px] rounded-[8px] bg-neutro-200" />
+                    ))}
+                  </div>
+                  <Vaga id="CL2" altura={34} />
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="h-[44px] rounded-[8px] bg-neutro-200" />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
           <div className="mt-2 flex flex-wrap gap-3.5 text-xs text-grafite-2">
             {(['disponivel', 'leilao', 'ocupado'] as StatusVaga[]).map((s) => (
               <span key={s} className="inline-flex items-center gap-1.5">
@@ -222,7 +272,7 @@ function Conteudo({ vagaInicial }: { vagaInicial?: VagaId }) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex flex-col gap-0.5">
               <span className="text-[13px] text-grafite-2">
-                Vaga {vaga.id} · {vaga.pagina === 'home' ? 'Página inicial' : 'Páginas de categoria'}
+                Vaga {vaga.id} · {ROTULO_PAGINA[vaga.pagina]}
               </span>
               <h2>{vaga.nome}</h2>
               <span className="text-[13px] text-grafite-2">{vaga.posicao}</span>

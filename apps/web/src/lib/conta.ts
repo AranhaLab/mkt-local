@@ -6,6 +6,7 @@ export const ABAS_CONTA: Array<[string, NomeIcone, string]> = [
   ['pedidos', 'receipt', 'Pedidos'],
   ['downloads', 'download', 'Downloads'],
   ['conversas', 'chat', 'Conversas'],
+  ['anuncios', 'tag', 'Meus anúncios'],
   ['enderecos', 'pin', 'Endereços'],
   ['favoritos', 'heart', 'Favoritos'],
   ['privacidade', 'shield', 'Privacidade e dados'],

@@ -1,16 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTenant } from '@/components/providers/TenantProvider';
 import { CabecalhoPagina, CaixaVazia } from '@/components/ui/Basicos';
 import { Icone } from '@/components/ui/Icone';
 import { usePosicaoAtual } from '@/hooks/usePosicaoAtual';
+import { useRota } from '@/hooks/useRota';
 import { distanciaEmKm, procurarTexto } from '@/lib/regras/localizacao';
+import { formatarDuracao, iconeAtividade } from '@/lib/regras/rota';
 import { CENTROS, type Estabelecimento } from '@/mocks/estabelecimentos';
 import { useAdmin } from '@/stores/admin';
 import { usePainel } from '@/stores/painel';
 import type { Coordenadas, Loja } from '@/types/domain';
+import { MapaGrande } from './MapaGrande';
 import { MapaLocal } from './MapaLocal';
 
 const KM = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
@@ -34,6 +37,8 @@ export function PertoDeMim({
   const [origem, setOrigem] = useState<Coordenadas>();
   const [escolhido, selecionar] = useState<string>();
   const { localizar, buscando, erro } = usePosicaoAtual();
+  const [mapaGrande, setMapaGrande] = useState(false);
+  const fecharMapa = useCallback(() => setMapaGrande(false), []);
 
   useEffect(() => {
     if (!usePainel.persist.hasHydrated()) void usePainel.persist.rehydrate();
@@ -84,14 +89,73 @@ export function PertoDeMim({
   }
   const resultados = base
     .filter((e) => procurarTexto(termo, `${e.nome} ${e.atividade} ${e.endereco} ${e.termos ?? ''}`))
-    .map((e) => ({ ...e, km: origem ? distanciaEmKm(origem, e.coordenadas) : null }))
+    .map((e) => ({
+      ...e,
+      icone: iconeAtividade(e.atividade),
+      km: origem ? distanciaEmKm(origem, e.coordenadas) : null,
+    }))
     .sort((a, b) => (a.km ?? 0) - (b.km ?? 0));
   const selecionado = resultados.find((e) => e.id === escolhido) ?? resultados[0];
   const centro = CENTROS[tenant.slug];
   const origemVisivel = resultados.some((e) => e.km !== null && e.km < 20) ? origem : undefined;
+  // Rota só com a localização da pessoa e destino a até 50 km (fora disso, a pessoa está em outra cidade).
+  const destinoRota =
+    origemVisivel && selecionado && selecionado.km !== null && selecionado.km <= 50
+      ? selecionado.coordenadas
+      : undefined;
+  const rota = useRota(origemVisivel, destinoRota);
+  const trajeto = rota.estado === 'ok' ? rota.rota.pontos : undefined;
+  const resumoRota =
+    selecionado && destinoRota ? (
+      <p className="m-0 flex items-center gap-1.5 text-sm" aria-live="polite">
+        <Icone nome="car" tamanho="sm" />
+        {rota.estado === 'ok' ? (
+          <span>
+            <b className="text-verde-texto">
+              {KM.format(rota.rota.distanciaKm)} km · {formatarDuracao(rota.rota.minutos)} de carro
+            </b>{' '}
+            <span className="text-grafite-2">pelas ruas, sem contar o trânsito</span>
+          </span>
+        ) : rota.estado === 'erro' ? (
+          <span className="text-grafite-2">
+            Não foi possível traçar a rota agora. Em linha reta: {KM.format(selecionado.km ?? 0)} km.
+          </span>
+        ) : (
+          <span className="text-grafite-2">Calculando a rota…</span>
+        )}
+      </p>
+    ) : null;
+  const linkExterno = selecionado
+    ? destinoRota && origemVisivel
+      ? `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${origemVisivel.latitude}%2C${origemVisivel.longitude}%3B${selecionado.coordenadas.latitude}%2C${selecionado.coordenadas.longitude}`
+      : `https://www.openstreetmap.org/?mlat=${selecionado.coordenadas.latitude}&mlon=${selecionado.coordenadas.longitude}#map=18/${selecionado.coordenadas.latitude}/${selecionado.coordenadas.longitude}`
+    : '';
 
   return (
     <>
+      {mapaGrande && centro && (
+        <MapaGrande
+          titulo={selecionado ? selecionado.nome : 'Perto de mim'}
+          fechar={fecharMapa}
+          centro={centro}
+          marcadores={resultados}
+          selecionado={selecionado?.id}
+          origem={origemVisivel}
+          rota={trajeto}
+          aoSelecionar={selecionar}
+          rodape={
+            selecionado && (
+              <div className="flex flex-col gap-1">
+                <b>{selecionado.nome}</b>
+                <span className="text-sm text-grafite-2">
+                  {selecionado.atividade} · {selecionado.endereco}
+                </span>
+                {resumoRota}
+              </div>
+            )
+          }
+        />
+      )}
       <CabecalhoPagina titulo="Perto de mim" />
       <p className="mt-3 max-w-2xl text-grafite-2">
         Encontre lojas e serviços em {tenant.nome}. Use sua localização para ver os mais próximos primeiro.
@@ -160,30 +224,35 @@ export function PertoDeMim({
               marcadores={resultados}
               selecionado={selecionado?.id}
               origem={origemVisivel}
+              rota={trajeto}
               aoSelecionar={selecionar}
             />
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm min-h-toque justify-self-start"
+              onClick={() => setMapaGrande(true)}
+            >
+              <Icone nome="ampliar" tamanho="sm" />
+              Ver mapa grande
+            </button>
             {selecionado && (
               <div
                 className="card flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                 aria-live="polite"
               >
-                <div>
+                <div className="flex min-w-0 flex-col gap-1">
                   <b>{selecionado.nome}</b>
-                  <p className="text-sm text-grafite-2">{selecionado.endereco}</p>
+                  <p className="m-0 text-sm text-grafite-2">{selecionado.endereco}</p>
+                  {resumoRota}
                 </div>
-                <a
-                  className="btn btn-sm btn-ghost"
-                  target="_blank"
-                  rel="noreferrer"
-                  href={`https://www.openstreetmap.org/?mlat=${selecionado.coordenadas.latitude}&mlon=${selecionado.coordenadas.longitude}#map=18/${selecionado.coordenadas.latitude}/${selecionado.coordenadas.longitude}`}
-                >
+                <a className="btn btn-sm btn-ghost" target="_blank" rel="noreferrer" href={linkExterno}>
                   Abrir no mapa
                 </a>
               </div>
             )}
           </div>
           <ol className="grid gap-2">
-            {resultados.map((e, i) => (
+            {resultados.map((e) => (
               <li
                 key={e.id}
                 className={`card flex flex-col items-start gap-2 p-3 ${e.id === selecionado?.id ? 'border-acento-escuro' : ''}`}
@@ -196,9 +265,9 @@ export function PertoDeMim({
                 >
                   <span
                     aria-hidden
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-marinho text-sm font-bold text-branco"
+                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-branco ${e.id === selecionado?.id ? 'bg-acento-escuro' : 'bg-marinho'}`}
                   >
-                    {i + 1}
+                    <Icone nome={e.icone} tamanho="sm" />
                   </span>
                   <span className="min-w-0">
                     <span className="block font-bold text-marinho">{e.nome}</span>
@@ -213,7 +282,7 @@ export function PertoDeMim({
                   </span>
                 </button>
                 {e.lojaId && (
-                  <Link href={`/loja/${e.lojaId}`} className="ml-11 text-sm">
+                  <Link href={`/loja/${e.lojaId}`} className="ml-12 text-sm">
                     Ver loja
                   </Link>
                 )}
