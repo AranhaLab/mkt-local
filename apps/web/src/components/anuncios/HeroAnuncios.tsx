@@ -17,7 +17,13 @@ import { MarcaAnunciante } from './MarcaAnunciante';
  * atalhos de categoria sobe por cima dessa faixa (`SOBREPOSICAO`). Texto, botão,
  * setas e indicadores ficam acima da faixa, para nada ficar coberto (CLAUDE.md §13.24).
  */
-export function HeroAnuncios({ anuncios }: { anuncios: CriativoAnuncio[] }) {
+export function HeroAnuncios({
+  anuncios,
+  suavizarTopo,
+}: {
+  anuncios: CriativoAnuncio[];
+  suavizarTopo?: boolean;
+}) {
   const trilho = useRef<HTMLDivElement>(null);
   const [ativo, setAtivo] = useState(0);
   const [pausado, setPausado] = useState(false);
@@ -88,6 +94,12 @@ export function HeroAnuncios({ anuncios }: { anuncios: CriativoAnuncio[] }) {
                 />
                 <span className="absolute -top-[60px] right-[70px] h-40 w-40 rounded-full border-2 border-dashed border-current opacity-25" />
               </>
+            )}
+            {suavizarTopo && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 z-[1] hidden h-12 bg-gradient-to-b from-linho via-linho/35 to-linho/0 lg:block"
+              />
             )}
             {/* Parte de baixo da foto se dissolve na cor da página */}
             <span
