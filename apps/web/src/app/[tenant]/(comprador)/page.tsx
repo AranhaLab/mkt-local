@@ -61,7 +61,7 @@ export default async function Home({ params }: Props) {
       <JsonLd dados={jsonLd} />
 
       <HeroAnuncios anuncios={anuncios('H1')} />
-      <AtalhosCategorias categorias={categorias} />
+      <AtalhosCategorias categorias={categorias} sobreposto />
       <FaixaConfianca
         itens={[
           { icone: 'pin', titulo: `Só lojas de ${t.nome}`, texto: 'Quem vende é vizinho seu.' },

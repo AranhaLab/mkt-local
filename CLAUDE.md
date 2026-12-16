@@ -685,6 +685,14 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
     - Painel › Visão geral ganhou o bloco de pedidos por situação (`PedidosPorSituacao.tsx`).
     - Testes: `e2e/classificados-perto.spec.ts` e `e2e/menu-areas-motion.spec.ts`; a checagem de alvos de toque passou a olhar a navegação "Áreas do marketplace".
 
+### 13.24 Banner principal da home em destaque (16/12/2026)
+- **[DECIDIDO pelo PO]** Na home do marketplace, o carrossel H1 ficou grande e de ponta a ponta, como nos grandes marketplaces: a parte de baixo da foto se dissolve na cor da página e a fileira de atalhos de categoria, num cartão branco, sobe por cima dessa faixa. Vale só para a home.
+- **Tamanho:** 360 px de altura no celular e 500 px a partir de 900 px. O texto do anúncio fica alinhado ao container da página (`max-w-container`).
+- **Sem cobrir informação:** o conteúdo do slide tem espaço reservado embaixo (`pb-[150px]`, `lg:pb-[230px]`); indicadores e "Pausar anúncios" ficam dentro do banner, logo acima do cartão. O cartão sobe 76 px no celular e 136 px no computador (`AtalhosCategorias` com `sobreposto`).
+- **Setas:** só no computador, nas bordas do container, com o texto afastado delas (`lg:px-[72px]`). No celular as setas cobriam o título; o controle manual é deslizar ou tocar no indicador.
+- **Ponta a ponta sem rolagem lateral:** o banner usa `mx-[calc(50%-50vw)]` e o `<main>` do comprador tem `overflow-x-clip` (corta a sobra da barra de rolagem sem quebrar o cabeçalho fixo).
+- **Teste:** `e2e/anuncios-categoria.spec.ts` usa a seta no computador e o indicador no celular.
+
 ## 14. Infraestrutura **[DECIDIDO 18/11/2026]**
 
 - **Servidor:** uma VPS. **Tudo roda em Docker** (front, back, banco e serviços futuros). Qualquer máquina sobe o ambiente inteiro com `docker compose`, o que facilita trocar de máquina ou receber um novo desenvolvedor.

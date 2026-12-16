@@ -18,9 +18,15 @@ test('carrossel principal tem controles manuais e rotação automática', async 
   await primeiraVisita(page);
   const trilho = page.getByLabel('Destaques patrocinados');
   const antes = await trilho.evaluate((el) => el.scrollLeft);
-  await page.getByRole('button', { name: 'Próximo anúncio' }).click();
+  // Computador: setas nas laterais. Celular: as setas somem (cobririam o texto) e o
+  // controle manual é deslizar ou tocar no indicador (CLAUDE.md §13.24).
+  const seta = page.getByRole('button', { name: 'Próximo anúncio' });
+  const controle = (await seta.isVisible())
+    ? seta
+    : page.getByRole('button', { name: /^Mostrar anúncio 2 de/ });
+  await controle.click();
   await expect.poll(() => trilho.evaluate((el) => el.scrollLeft)).toBeGreaterThan(antes);
-  await page.getByRole('button', { name: 'Próximo anúncio' }).blur();
+  await controle.blur();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   const depois = await trilho.evaluate((el) => el.scrollLeft);
