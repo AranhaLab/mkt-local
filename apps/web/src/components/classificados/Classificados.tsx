@@ -6,13 +6,21 @@ import { FaixaAnuncio } from '@/components/anuncios/FaixaAnuncio';
 import { useTenant } from '@/components/providers/TenantProvider';
 import { CabecalhoPagina, CaixaVazia } from '@/components/ui/Basicos';
 import { Icone } from '@/components/ui/Icone';
+import { usePosicaoAtual } from '@/hooks/usePosicaoAtual';
 import {
   CATEGORIAS_CLASSIFICADOS,
   ESTADOS_ITEM,
+  GRUPOS_CLASSIFICADOS,
+  bairroMaisProximo,
   bairrosDe,
+  categoriasDoGrupo,
   contarPorCategoria,
+  contarPorGrupo,
   filtrarClassificados,
+  grupoDe,
+  ordenarPorProximidade,
   type Classificado,
+  type ClassificadoComDistancia,
   type EstadoItem,
   type FiltrosClassificados,
   type TipoClassificado,
@@ -21,12 +29,18 @@ import { paraCentavos } from '@/lib/regras/dinheiro';
 import { linkEntrar } from '@/lib/regras/redirecionamento';
 import { useClassificadosLocais } from '@/stores/classificados';
 import { useComprador } from '@/stores/comprador';
-import type { CriativoAnuncio } from '@/types/domain';
+import { CENTROS_BAIRROS } from '@/mocks/classificados';
+import type { Coordenadas, CriativoAnuncio } from '@/types/domain';
 import { CartaoClassificado } from './CartaoClassificado';
 import { FormClassificado } from './FormClassificado';
 
 /** Depois de quantos anúncios entra a faixa CL2 (CLAUDE.md §13.25). */
 const POSICAO_BANNER_MEIO = 6;
+const RAIOS_KM = [2, 5, 10];
+const KM = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+const TITULO_FILTRO = 'mb-1.5 text-sm font-bold uppercase tracking-[.06em] text-grafite-2';
+const itemMenu = (on: boolean) =>
+  `flex min-h-toque w-full items-center gap-2.5 rounded-[12px] px-2.5 text-left text-sm ${on ? 'bg-marinho font-semibold text-branco' : 'text-grafite hover:bg-neutro-100'}`;
 
 /**
  * Classificados (CLAUDE.md §13.25): anúncios gratuitos de pessoas comuns, de produto ou
@@ -60,6 +74,12 @@ export function Classificados({
   const [formulario, setFormulario] = useState(false);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [aviso, setAviso] = useState('');
+  // Localização atual: fica só na tela, para ordenar pela distância até o bairro de cada anúncio.
+  const [origem, setOrigem] = useState<Coordenadas>();
+  const [raioKm, setRaioKm] = useState<number>();
+  const { localizar, buscando, erro: erroGps } = usePosicaoAtual();
+  const centros = CENTROS_BAIRROS[tenant.slug] ?? {};
+  const temCentros = Object.keys(centros).length > 0;
 
   // Volta do login com ?anunciar=1: abre o formulário direto.
   useEffect(() => {
@@ -67,11 +87,19 @@ export function Classificados({
   }, [abrirFormulario, usuario]);
 
   const todos = [...locais, ...exemplos];
-  const lista = filtrarClassificados(todos, filtros);
+  const filtrados = filtrarClassificados(todos, filtros);
+  const lista: ClassificadoComDistancia[] = origem
+    ? ordenarPorProximidade(filtrados, origem, centros, raioKm)
+    : filtrados.map((a) => ({ ...a, km: null }));
   const contagem = contarPorCategoria(todos);
+  const contagemGrupo = contarPorGrupo(todos);
+  // Grupo aberto no menu: o escolhido, ou o da categoria escolhida.
+  const grupoAberto = filtros.grupo ?? (filtros.categoriaId ? grupoDe(filtros.categoriaId) : undefined);
+  const pertoDe = origem ? bairroMaisProximo(origem, centros) : undefined;
   const bairros = bairrosDe(todos);
   const ativos = [
-    filtros.categoriaId,
+    filtros.grupo ?? filtros.categoriaId,
+    origem,
     filtros.tipo,
     filtros.estado,
     filtros.bairro,
@@ -87,6 +115,8 @@ export function Classificados({
   const limpar = () => {
     setFiltros({ termo: filtros.termo });
     setPrecos({ min: '', max: '' });
+    setOrigem(undefined);
+    setRaioKm(undefined);
   };
 
   const bannerTopo = anuncios.find((a) => a.vaga === 'CL1');
@@ -115,34 +145,75 @@ export function Classificados({
   const painelFiltros = (
     <div className="flex flex-col gap-5">
       <nav aria-label="Categorias dos classificados">
-        <h2 className="mb-2 text-sm font-bold uppercase tracking-[.06em] text-grafite-2">Categorias</h2>
+        <h2 className={TITULO_FILTRO}>Categorias</h2>
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
           <li>
             <button
               type="button"
-              aria-pressed={!filtros.categoriaId}
-              onClick={() => mudar({ categoriaId: undefined })}
-              className={`flex min-h-toque w-full items-center gap-2.5 rounded-[12px] px-2.5 text-left text-sm ${!filtros.categoriaId ? 'bg-marinho font-semibold text-branco' : 'text-grafite hover:bg-neutro-100'}`}
+              aria-pressed={!filtros.grupo && !filtros.categoriaId}
+              onClick={() => mudar({ grupo: undefined, categoriaId: undefined })}
+              className={itemMenu(!filtros.grupo && !filtros.categoriaId)}
             >
               <Icone nome="grid" tamanho="sm" />
               <span className="flex-1">Todas</span>
-              <span className="text-xs opacity-80">{todos.filter((a) => !a.pausado).length}</span>
+              <span className="text-xs opacity-80">{contagemGrupo.servico + contagemGrupo.produto}</span>
             </button>
           </li>
-          {CATEGORIAS_CLASSIFICADOS.map((c) => {
-            const on = filtros.categoriaId === c.id;
+          {GRUPOS_CLASSIFICADOS.map((g) => {
+            const aberto = grupoAberto === g.id;
+            const on = filtros.grupo === g.id && !filtros.categoriaId;
             return (
-              <li key={c.id}>
+              <li key={g.id}>
                 <button
                   type="button"
                   aria-pressed={on}
-                  onClick={() => mudar({ categoriaId: on ? undefined : c.id })}
-                  className={`flex min-h-toque w-full items-center gap-2.5 rounded-[12px] px-2.5 text-left text-sm ${on ? 'bg-marinho font-semibold text-branco' : 'text-grafite hover:bg-neutro-100'}`}
+                  aria-expanded={aberto}
+                  aria-controls={`subcategorias-${g.id}`}
+                  onClick={() =>
+                    mudar({
+                      grupo: on ? undefined : g.id,
+                      categoriaId: undefined,
+                      ...(g.id === 'servico' && !on ? { estado: undefined } : {}),
+                    })
+                  }
+                  className={`${itemMenu(on)} font-semibold`}
                 >
-                  <Icone nome={c.icone} tamanho="sm" />
-                  <span className="flex-1">{c.nome}</span>
-                  <span className="text-xs opacity-80">{contagem[c.id] ?? 0}</span>
+                  <Icone nome={g.icone} tamanho="sm" />
+                  <span className="flex-1">{g.nome}</span>
+                  <span className="text-xs opacity-80">{contagemGrupo[g.id]}</span>
+                  <Icone nome={aberto ? 'chevD' : 'chevR'} tamanho="sm" />
                 </button>
+                {aberto && (
+                  <ul
+                    id={`subcategorias-${g.id}`}
+                    aria-label={`Subcategorias de ${g.nome}`}
+                    className="m-0 ml-4 mt-0.5 flex list-none flex-col gap-0.5 border-0 border-l border-solid border-borda p-0 pl-1.5"
+                  >
+                    {categoriasDoGrupo(g.id).map((c) => {
+                      const sub = filtros.categoriaId === c.id;
+                      return (
+                        <li key={c.id}>
+                          <button
+                            type="button"
+                            aria-pressed={sub}
+                            onClick={() =>
+                              mudar({
+                                grupo: g.id,
+                                categoriaId: sub ? undefined : c.id,
+                                ...(g.id === 'servico' ? { estado: undefined } : {}),
+                              })
+                            }
+                            className={itemMenu(sub)}
+                          >
+                            <Icone nome={c.icone} tamanho="sm" />
+                            <span className="flex-1">{c.nome}</span>
+                            <span className="text-xs opacity-80">{contagem[c.id] ?? 0}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </li>
             );
           })}
@@ -170,27 +241,30 @@ export function Classificados({
           </label>
         ))}
       </fieldset>
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-sm font-bold uppercase tracking-[.06em] text-grafite-2">
-          Estado do item
-        </legend>
-        {(
-          [
-            [undefined, 'Qualquer'],
-            ...(Object.entries(ESTADOS_ITEM) as Array<[EstadoItem, string]>),
-          ] as Array<[EstadoItem | undefined, string]>
-        ).map(([valor, rotulo]) => (
-          <label key={rotulo} className="flex min-h-toque items-center gap-2 text-sm">
-            <input
-              type="radio"
-              name="filtro-estado"
-              checked={filtros.estado === valor}
-              onChange={() => mudar({ estado: valor })}
-            />
-            {rotulo}
-          </label>
-        ))}
-      </fieldset>
+      {/* Serviço não tem estado: o filtro só aparece fora de Serviços. */}
+      {grupoAberto !== 'servico' && (
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1.5 text-sm font-bold uppercase tracking-[.06em] text-grafite-2">
+            Estado do item
+          </legend>
+          {(
+            [
+              [undefined, 'Qualquer'],
+              ...(Object.entries(ESTADOS_ITEM) as Array<[EstadoItem, string]>),
+            ] as Array<[EstadoItem | undefined, string]>
+          ).map(([valor, rotulo]) => (
+            <label key={rotulo} className="flex min-h-toque items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="filtro-estado"
+                checked={filtros.estado === valor}
+                onChange={() => mudar({ estado: valor })}
+              />
+              {rotulo}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <div className="campo">
         <label
           htmlFor="filtro-bairro"
@@ -209,6 +283,61 @@ export function Classificados({
             <option key={b}>{b}</option>
           ))}
         </select>
+        {temCentros && (
+          <div className="mt-2 flex flex-col gap-2">
+            {origem ? (
+              <>
+                <p className="m-0 flex items-start gap-1.5 text-sm text-verde-texto">
+                  <Icone nome="minhaPosicao" tamanho="sm" />
+                  <span>
+                    Mais perto de você primeiro
+                    {pertoDe ? ` (você está perto de ${pertoDe})` : ''}.
+                  </span>
+                </p>
+                <label className="campo text-sm">
+                  Distância
+                  <select
+                    className="input"
+                    value={raioKm ?? ''}
+                    onChange={(e) => setRaioKm(e.target.value ? Number(e.target.value) : undefined)}
+                  >
+                    <option value="">Qualquer distância</option>
+                    {RAIOS_KM.map((km) => (
+                      <option key={km} value={km}>
+                        Até {km} km
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm min-h-toque"
+                  onClick={() => {
+                    setOrigem(undefined);
+                    setRaioKm(undefined);
+                  }}
+                >
+                  Parar de usar a localização
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm min-h-toque"
+                disabled={buscando}
+                onClick={() => localizar((posicao) => setOrigem(posicao))}
+              >
+                <Icone nome="minhaPosicao" tamanho="sm" />
+                {buscando ? 'Localizando…' : 'Usar minha localização'}
+              </button>
+            )}
+            {erroGps && (
+              <p role="alert" className="m-0 text-sm text-acento-escuro">
+                {erroGps} Você ainda pode filtrar pelo bairro.
+              </p>
+            )}
+          </div>
+        )}
       </div>
       <fieldset>
         <legend className="mb-1.5 text-sm font-bold uppercase tracking-[.06em] text-grafite-2">
@@ -328,7 +457,11 @@ export function Classificados({
                     </li>
                   )}
                   <li>
-                    <CartaoClassificado anuncio={a} meu={!!usuario && a.autorId === usuario.id} />
+                    <CartaoClassificado
+                      anuncio={a}
+                      meu={!!usuario && a.autorId === usuario.id}
+                      distancia={a.km !== null ? `≈ ${KM.format(a.km)} km` : undefined}
+                    />
                   </li>
                 </Fragment>
               ))}

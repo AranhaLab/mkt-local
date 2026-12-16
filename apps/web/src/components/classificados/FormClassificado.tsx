@@ -6,7 +6,9 @@ import { celularValido, soDigitos } from '@/lib/regras/cadastro';
 import {
   CATEGORIAS_CLASSIFICADOS,
   ESTADOS_ITEM,
+  GRUPOS_CLASSIFICADOS,
   categoriaClassificado,
+  categoriasDoGrupo,
   exigeEstado,
   type Classificado,
   type EstadoItem,
@@ -16,12 +18,6 @@ import { paraCentavos } from '@/lib/regras/dinheiro';
 
 const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
 const LIMITE_FOTO = 650_000;
-
-const GRUPOS: Array<[string, string]> = [
-  ['servico', 'Serviços'],
-  ['comida', 'Comida caseira'],
-  ['produto', 'Produtos'],
-];
 
 function lerFoto(foto: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -141,9 +137,9 @@ export function FormClassificado({
           <option value="" disabled>
             Selecione uma categoria
           </option>
-          {GRUPOS.map(([natureza, rotulo]) => (
-            <optgroup key={natureza} label={rotulo}>
-              {CATEGORIAS_CLASSIFICADOS.filter((c) => c.natureza === natureza).map((c) => (
+          {GRUPOS_CLASSIFICADOS.map((g) => (
+            <optgroup key={g.id} label={g.nome}>
+              {categoriasDoGrupo(g.id).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nome}
                 </option>

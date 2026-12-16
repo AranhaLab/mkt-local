@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bairroMaisProximo,
   bairrosDe,
+  categoriasDoGrupo,
+  contarPorGrupo,
+  grupoDe,
+  ordenarPorProximidade,
   contarPorCategoria,
   exigeEstado,
   filtrarClassificados,
@@ -114,5 +119,59 @@ describe('contagens do menu lateral', () => {
   it('conta por categoria e lista bairros sem os pausados', () => {
     expect(contarPorCategoria(lista)).toEqual({ reformas: 2, casa: 1, moda: 1 });
     expect(bairrosDe(lista)).toEqual(['Centro', 'Zona 01']);
+  });
+});
+
+describe('Serviços e Produtos', () => {
+  it('serviço fica em Serviços; produto e comida caseira em Produtos', () => {
+    expect(grupoDe('reformas')).toBe('servico');
+    expect(grupoDe('pets')).toBe('servico');
+    expect(grupoDe('animais')).toBe('produto');
+    expect(grupoDe('comida')).toBe('produto');
+    expect(categoriasDoGrupo('servico').map((c) => c.id)).toContain('fretes');
+    expect(categoriasDoGrupo('produto').map((c) => c.id)).not.toContain('fretes');
+  });
+
+  it('banho e tosa é serviço (sem estado); animal à venda é produto (com estado)', () => {
+    expect(exigeEstado('pets')).toBe(false);
+    expect(rotuloTipo('venda', 'pets')).toBe('Oferece serviço');
+    expect(exigeEstado('animais')).toBe(true);
+  });
+
+  it('filtra e conta pelo grupo', () => {
+    expect(filtrarClassificados(lista, { grupo: 'servico' }).map((a) => a.id)).toEqual([
+      'pintura',
+      'procura',
+    ]);
+    expect(contarPorGrupo(lista)).toEqual({ servico: 2, produto: 2 });
+  });
+});
+
+describe('proximidade pelo bairro', () => {
+  const centros = {
+    Centro: { latitude: -23.6599, longitude: -52.6051 },
+    'Zona 01': { latitude: -23.6612, longitude: -52.6054 },
+    'Zona 03': { latitude: -23.6703, longitude: -52.6089 },
+  };
+  const perto = { latitude: -23.6705, longitude: -52.609 };
+  const anuncios = [
+    base({ id: 'centro', bairro: 'Centro' }),
+    base({ id: 'zona3', bairro: 'zona 03' }),
+    base({ id: 'desconhecido', bairro: 'Sítio do Pica-pau' }),
+  ];
+
+  it('acha o bairro mais próximo da pessoa', () => {
+    expect(bairroMaisProximo(perto, centros)).toBe('Zona 03');
+  });
+
+  it('ordena pelo mais perto, ignorando caixa; bairro desconhecido vai para o fim', () => {
+    const r = ordenarPorProximidade(anuncios, perto, centros);
+    expect(r.map((a) => a.id)).toEqual(['zona3', 'centro', 'desconhecido']);
+    expect(r[0]!.km).toBeLessThan(0.1);
+    expect(r[2]!.km).toBeNull();
+  });
+
+  it('com raio, só os que estão dentro dele', () => {
+    expect(ordenarPorProximidade(anuncios, perto, centros, 0.5).map((a) => a.id)).toEqual(['zona3']);
   });
 });

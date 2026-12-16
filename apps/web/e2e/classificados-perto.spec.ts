@@ -88,21 +88,38 @@ test('classificados: anunciar exige conta, publica com categoria e estado, geren
   await expect(page.getByText('Você ainda não anunciou')).toBeVisible();
 });
 
-test('classificados: categorias no menu, serviços e as duas faixas patrocinadas', async ({ page }) => {
+test('classificados: Serviços e Produtos com subcategorias, localização e as duas faixas patrocinadas', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -23.6703, longitude: -52.6089 });
   await primeiraVisita(page);
   await page.goto('/classificados');
   await expect(page.locator('[data-anuncio="CL1"]')).toContainText('Patrocinado');
   await expect(page.locator('[data-anuncio="CL2"]')).toContainText('Patrocinado');
   await abrirFiltros(page);
-  await page
-    .getByRole('navigation', { name: 'Categorias dos classificados' })
-    .getByRole('button', { name: /Reformas e reparos/ })
-    .click();
-  await expect(page.getByRole('heading', { name: 'Pintura residencial e comercial' })).toBeVisible();
+  const menu = page.getByRole('navigation', { name: 'Categorias dos classificados' });
+  // Subcategorias aparecem ao abrir o grupo.
+  await expect(menu.getByRole('button', { name: /Reformas e reparos/ })).toHaveCount(0);
+  await menu.getByRole('button', { name: /^Serviços/ }).click();
   await expect(page.getByRole('heading', { name: 'Sofá 3 lugares de veludo verde' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Banho e tosa com busca em casa' })).toBeVisible();
+  await menu.getByRole('button', { name: /Reformas e reparos/ }).click();
+  await expect(page.getByRole('heading', { name: 'Pintura residencial e comercial' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Banho e tosa com busca em casa' })).toHaveCount(0);
   await expect(
     page.getByRole('article').filter({ hasText: 'Pintura residencial e comercial' }),
   ).toContainText('Oferece serviço');
+
+  // Localização atual: mais perto primeiro, com a distância no cartão.
+  await menu.getByRole('button', { name: /^Todas/ }).click();
+  await page.getByRole('button', { name: 'Usar minha localização' }).click();
+  await expect(page.getByText('você está perto de Zona 03')).toBeVisible();
+  await expect(page.getByRole('article').first()).toContainText('Zona 03');
+  await expect(page.getByRole('article').first()).toContainText(/≈ 0 km/);
+  await page.getByLabel('Distância').selectOption('2');
+  await expect(page.getByRole('heading', { name: 'Casa 3 quartos com quintal' })).toHaveCount(0);
 });
 
 test('perto de mim: pesquisa pela busca geral e ordena oficinas pelo GPS', async ({ page, context }) => {
