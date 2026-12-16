@@ -17,7 +17,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://tile.openstreetmap.org",
   "font-src 'self'",
-  `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}${dev ? ' ws:' : ''}`,
+  // Rota de carro do Perto de mim (demonstração OSRM; CLAUDE.md §13.23). Trocar pelo provedor contratado.
+  `connect-src 'self' https://router.project-osrm.org${apiOrigin ? ` ${apiOrigin}` : ''}${dev ? ' ws:' : ''}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

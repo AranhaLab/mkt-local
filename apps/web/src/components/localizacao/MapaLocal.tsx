@@ -1,17 +1,17 @@
 'use client';
 
-import { Icone } from '@/components/ui/Icone';
+import { Icone, type NomeIcone } from '@/components/ui/Icone';
 import type { Coordenadas } from '@/types/domain';
 
 interface Marcador {
   id: string;
   nome: string;
   coordenadas: Coordenadas;
+  /** Ícone da atividade (igreja, chave de oficina, sacola…). */
+  icone?: NomeIcone;
 }
 
 const LADO = 256;
-const LARGURA = 768;
-const ALTURA = 480;
 const LIMITE_LATITUDE = 85.05112878;
 
 // Web Mercator, projeção das imagens XYZ do OpenStreetMap.
@@ -27,7 +27,7 @@ function desprojetar(x: number, y: number): Coordenadas {
   };
 }
 
-function enquadrar(pontos: Coordenadas[]) {
+function enquadrar(pontos: Coordenadas[], LARGURA: number, ALTURA: number) {
   const projetados = pontos.map(projetar);
   const xs = projetados.map((p) => p.x);
   const ys = projetados.map((p) => p.y);
@@ -60,18 +60,36 @@ export function MapaLocal({
   marcadores,
   selecionado,
   origem,
+  rota,
   aoSelecionar,
   aoMarcar,
+  largura: LARGURA = 768,
+  altura: ALTURA = 480,
+  preencher = false,
 }: {
   centro: Coordenadas;
   marcadores: Marcador[];
   selecionado?: string;
   origem?: Coordenadas;
+  /** Trajeto pelas ruas até o selecionado, desenhado por cima do mapa. */
+  rota?: Coordenadas[];
   aoSelecionar?: (id: string) => void;
   aoMarcar?: (posicao: Coordenadas) => void;
+  /** Tamanho do quadro em px; a proporção do mapa segue esses valores. */
+  largura?: number;
+  altura?: number;
+  /** Mapa grande: ocupa a área do pai, sem borda arredondada. */
+  preencher?: boolean;
 }) {
-  const pontos = [...marcadores.map((m) => m.coordenadas), ...(origem ? [origem] : [])];
-  const { zoom, escala, esquerda, topo } = enquadrar(pontos.length ? pontos : [centro]);
+  // Com rota, enquadra o trajeto; sem rota, todos os marcadores e a posição da pessoa.
+  const pontos = rota?.length
+    ? [...rota, ...(origem ? [origem] : [])]
+    : [...marcadores.map((m) => m.coordenadas), ...(origem ? [origem] : [])];
+  const { zoom, escala, esquerda, topo } = enquadrar(pontos.length ? pontos : [centro], LARGURA, ALTURA);
+  const pixel = (c: Coordenadas) => {
+    const p = projetar(c);
+    return `${(p.x * escala - esquerda).toFixed(1)},${(p.y * escala - topo).toFixed(1)}`;
+  };
   const tiles = [];
   const n = 2 ** zoom;
   for (
@@ -95,9 +113,13 @@ export function MapaLocal({
     <div
       role="region"
       aria-label="Mapa de localização"
-      className="overflow-hidden rounded-xl border border-borda bg-azul-nevoa"
+      className={
+        preencher
+          ? 'h-full overflow-hidden bg-azul-nevoa'
+          : 'overflow-hidden rounded-xl border border-borda bg-azul-nevoa'
+      }
     >
-      <div className="relative isolate aspect-[8/5] overflow-hidden">
+      <div className="relative isolate overflow-hidden" style={{ aspectRatio: `${LARGURA} / ${ALTURA}` }}>
         {tiles.map(({ x, y, url }) => (
           // Tiles têm tamanho e posição definidos pela projeção, sem otimização ou proxy.
           // eslint-disable-next-line @next/next/no-img-element
@@ -144,6 +166,31 @@ export function MapaLocal({
             }}
           />
         )}
+        {rota && rota.length > 1 && (
+          <svg
+            aria-hidden
+            viewBox={`0 0 ${LARGURA} ${ALTURA}`}
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <polyline
+              points={rota.map(pixel).join(' ')}
+              fill="none"
+              strokeWidth={9}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="stroke-branco"
+            />
+            <polyline
+              points={rota.map(pixel).join(' ')}
+              fill="none"
+              strokeWidth={5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="stroke-azul"
+            />
+          </svg>
+        )}
         {origem && (
           <span
             title="Sua localização"
@@ -152,19 +199,19 @@ export function MapaLocal({
             style={posicao(origem)}
           />
         )}
-        {marcadores.map((m, i) =>
+        {marcadores.map((m) =>
           aoSelecionar ? (
             <button
               key={m.id}
               type="button"
               title={m.nome}
-              aria-label={`${i + 1}. Mostrar ${m.nome} no mapa`}
+              aria-label={`Mostrar ${m.nome} no mapa`}
               aria-pressed={selecionado === m.id}
               onClick={() => aoSelecionar(m.id)}
-              className={`absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-branco text-xs font-extrabold text-branco shadow-1 ${selecionado === m.id ? 'z-10 bg-acento-escuro' : 'bg-marinho'}`}
+              className={`absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-branco text-branco shadow-1 ${selecionado === m.id ? 'z-10 bg-acento-escuro' : 'bg-marinho'}`}
               style={posicao(m.coordenadas)}
             >
-              {i + 1}
+              <Icone nome={m.icone ?? 'pin'} tamanho="sm" />
             </button>
           ) : (
             <span
