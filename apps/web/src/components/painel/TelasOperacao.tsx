@@ -12,7 +12,9 @@ import { reais } from '@/lib/regras/dinheiro';
 import { disponibilidadePublica } from '@/lib/regras/disponibilidade';
 import { usePainel } from '@/stores/painel';
 import { AguardaPainel, TabelaPedidos, TituloPainel, avisar } from './Comum';
+import { NumeroAnimado } from './IndicadoresAnimados';
 import { useLojaPainel } from './PainelContexto';
+import { PedidosPorSituacao } from './PedidosPorSituacao';
 import type { Disponibilidade } from '@/types/domain';
 
 const hoje = () =>
@@ -106,22 +108,22 @@ function VisaoGeralConteudo() {
       <div className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
         <div className="kpi border-marinho bg-marinho text-sobre-marinho">
           <span className="text-[13px]">Vendas hoje</span>
-          <span className="kpi-valor text-branco">{reais(30970)}</span>
+          <NumeroAnimado valor={30970} formato="moeda" className="kpi-valor text-branco" />
           <span className="text-xs">2 pedidos pagos</span>
         </div>
         <div className="kpi">
           <span className="text-[13px] text-grafite-2">Pedidos a separar</span>
-          <span className="kpi-valor">{aSeparar}</span>
+          <NumeroAnimado valor={aSeparar} className="kpi-valor" />
           <span className="text-xs text-grafite-2">Prazo de corte: 15h</span>
         </div>
         <div className="kpi">
           <span className="text-[13px] text-grafite-2">Visitas na vitrine (7 dias)</span>
-          <span className="kpi-valor">1.284</span>
+          <NumeroAnimado valor={1284} className="kpi-valor" />
           <span className="text-xs text-grafite-2">dado de exemplo</span>
         </div>
         <div className="kpi">
           <span className="text-[13px] text-grafite-2">Estoque baixo</span>
-          <span className="kpi-valor">{baixo}</span>
+          <NumeroAnimado valor={baixo} className="kpi-valor" />
           <span className="text-xs text-grafite-2">itens no mínimo</span>
         </div>
       </div>
@@ -162,6 +164,8 @@ function VisaoGeralConteudo() {
           '/painel/anuncios?vaga=H1',
         )}
       </section>
+
+      <PedidosPorSituacao pedidos={s.pedidos} />
 
       <div className="flex items-center justify-between">
         <h2>Pedidos recentes</h2>

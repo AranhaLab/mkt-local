@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { DuplaAnuncios } from '@/components/anuncios/DuplaAnuncios';
 import { FaixaAnuncio } from '@/components/anuncios/FaixaAnuncio';
 import { HeroAnuncios } from '@/components/anuncios/HeroAnuncios';
+import { ConteudoArea } from '@/components/layout/comprador/ConteudoArea';
 import { AtalhosCategorias } from '@/components/vitrine/AtalhosCategorias';
 import { CabecalhoSecao } from '@/components/vitrine/CabecalhoSecao';
 import { Carrossel } from '@/components/vitrine/Carrossel';
@@ -56,7 +57,7 @@ export default async function Home({ params }: Props) {
   };
 
   return (
-    <>
+    <ConteudoArea>
       <JsonLd dados={jsonLd} />
 
       <HeroAnuncios anuncios={anuncios('H1')} />
@@ -155,6 +156,6 @@ export default async function Home({ params }: Props) {
           Quero vender
         </Link>
       </section>
-    </>
+    </ConteudoArea>
   );
 }

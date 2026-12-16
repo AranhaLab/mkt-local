@@ -33,7 +33,7 @@ export function Rodape({ tenant }: { tenant: Tenant }) {
     ],
   ];
   return (
-    <footer className="mt-10 bg-marinho pb-7 pt-8 text-[13px] text-sobre-marinho">
+    <footer className="mt-10 bg-marinho pb-bottom-nav pt-8 text-[13px] text-sobre-marinho lg:pb-7">
       <div className="mx-auto grid max-w-container grid-cols-2 gap-5 px-4 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
           <Marca nome={tenant.logo.nome} etiqueta={tenant.logo.etiqueta} />

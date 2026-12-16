@@ -20,6 +20,7 @@
     "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
+    "framer-motion": "^15.0.3",
     "lucide-react": "^1.75.0",
     "next": "^15.5.29",
     "react": "^19.3.1",

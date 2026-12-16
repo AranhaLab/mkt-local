@@ -64,7 +64,7 @@ Valores da identidade **Cianorte Tem** (guardada para o lançamento; é também 
 - Home geral com, nesta ordem: carrossel patrocinado (H1), atalhos de categoria, faixa de confiança, **Mais vendidos**, anúncio em faixa (M1), **Melhores preços** (com produto patrocinado C1), vitrine "Direto das confecções" (identidade local), **Em alta**, dupla de anúncios (M2), **Lojas da cidade** e chamada para lojistas.
 - Cada **categoria** tem página própria com a mesma lógica: banner de topo (K1), Mais vendidos da categoria, Melhores preços, todos os produtos com filtros e anúncio lateral (L1).
 - Filtros mínimos: mais vendidos, menor preço, maior desconto, chega hoje, retirada na loja, lojas oficiais.
-- Mobile/PWA: cabeçalho com marca, CEP, favoritos e sacola + busca; **barra inferior flutuante** com Início, Categorias, Sacola e Conta (item ativo em bloco marinho). Na página de produto, a barra dá lugar à barra de compra fixa.
+- **[DECIDIDO pelo PO 16/12/2026]** Mobile/PWA: cabeçalho com marca, acesso à conta, CEP, busca, categorias, favoritos e sacola. A **barra inferior flutuante** reúne Marketplace, Classificados e Perto de mim, com a aba ativa voltada para o conteúdo acima. Na página de produto, a barra dá lugar à barra de compra fixa.
 
 ### 5.2 Localização e cobertura (PRD-03, PRD-09)
 - O CEP orienta as ofertas. Fora da cobertura, a compra é **bloqueada também por acesso direto** (URL do produto).
@@ -671,6 +671,19 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 - **Correção:** a linha saiu do layout. Produto e loja passam a ser renderizados sob demanda e ficam em cache (ISR de 60 s e 5 min). Pôr `dynamicParams = true` só na página não resolve: o valor do layout prevalece.
 - **Isolamento continua:** cidade não cadastrada é recusada pelo middleware e por `getTenant()`; produto ou loja de outra cidade e id inexistente respondem 404 pela própria página.
 - **Como conferir:** `.next*/prerender-manifest.json`, em `dynamicRoutes`, deve mostrar `fallback: null` para `/[tenant]/p/[produto]` e `/[tenant]/loja/[loja]`. Depois do deploy, `/p/p1` e `/loja/vale-azul` devem responder 200.
+
+### 13.23 Classificados e busca de estabelecimentos próximos (16/12/2026)
+
+- **[DECIDIDO pelo PO]** O MKT Local tem duas áreas além da compra de produtos de lojas: **Classificados** para anúncios gratuitos entre pessoas e **Perto de mim** para encontrar comércio e serviços pelo mapa, incluindo oficinas.
+- **Classificados:** a pessoa pode oferecer um item ou anunciar o que procura, com categoria, bairro, descrição, preço ou orçamento opcional, foto opcional e contato via WhatsApp informado para o anúncio. A negociação é direta. Na demonstração, os novos anúncios ficam no navegador, separados por cidade, e podem ser removidos pelo mesmo navegador.
+- **Perto de mim:** busca por nome, atividade ou bairro. Com autorização de GPS, ordena pela distância aproximada em linha reta. A busca também funciona sem GPS. A posição do visitante fica na tela durante a consulta; a distância do diretório é independente do frete.
+- **Cadastro da unidade:** o lojista pode indicar a atividade e marcar o ponto por GPS ou pelo mapa no cadastro da matriz e de filiais. A alteração de endereço limpa o ponto anterior. Na demonstração, unidades aprovadas de uma loja visível com o ponto marcado entram no diretório do mesmo navegador. Os exemplos existentes são fictícios.
+- **[PENDENTE]** Para uso público, persistir anúncios e pontos no servidor por cidade e responsável, com moderação de anúncios, controle de publicação e armazenamento de mídia. O mapa da demonstração usa OpenStreetMap.
+- **[DECIDIDO pelo PO 16/12/2026] Navegação por áreas e animações:**
+    - Celular: Sacola e Entrar/Conta saem da barra de baixo e vão para o topo, com o atalho "Categorias" na barra de ofertas. A barra de baixo mostra Marketplace, Classificados e Perto de mim (`MenuAreas.tsx`); no computador, as três áreas viram abas abaixo do cabeçalho.
+    - Entrada suave do conteúdo de cada área (`ConteudoArea.tsx`) e números do painel que sobem até o valor (`IndicadoresAnimados.tsx`), com a biblioteca `framer-motion`, aprovada pelo PO. Tudo respeita "reduzir movimento" (`useMovimentoReduzido`).
+    - Painel › Visão geral ganhou o bloco de pedidos por situação (`PedidosPorSituacao.tsx`).
+    - Testes: `e2e/classificados-perto.spec.ts` e `e2e/menu-areas-motion.spec.ts`; a checagem de alvos de toque passou a olhar a navegação "Áreas do marketplace".
 
 ## 14. Infraestrutura **[DECIDIDO 18/11/2026]**
 
