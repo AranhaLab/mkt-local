@@ -10,6 +10,11 @@ const AREAS = [
   { href: '/perto', icone: 'pin', titulo: 'Perto de mim' },
 ] as const;
 
+/**
+ * Áreas do marketplace (CLAUDE.md §5.1 e §13.23). No celular, barra fixa colada no rodapé da
+ * tela, de ponta a ponta: o conteúdo se esmaece ao passar por trás dela e a aba ativa se
+ * une à página acima, o mesmo efeito das abas sob o cabeçalho no computador.
+ */
 export function MenuAreas() {
   const caminho = useCaminho();
   const area = AREAS.find(({ href }) => href !== '/' && (caminho === href || caminho.startsWith(`${href}/`)));
@@ -19,7 +24,7 @@ export function MenuAreas() {
   return (
     <nav
       aria-label="Áreas do marketplace"
-      className={`fixed inset-x-3 bottom-[calc(14px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[30rem] overflow-hidden rounded-xl bg-marinho-profundo shadow-2 lg:static lg:mx-0 lg:max-w-none lg:rounded-none lg:shadow-none ${produtoAberto ? 'hidden lg:block' : ''}`}
+      className={`fixed inset-x-0 bottom-0 z-40 bg-marinho-profundo pb-[env(safe-area-inset-bottom)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-7 before:bg-gradient-to-b before:from-linho/0 before:to-linho before:content-[''] lg:static lg:pb-0 lg:before:hidden ${produtoAberto ? 'hidden lg:block' : ''}`}
     >
       <div className="mx-auto grid max-w-[30rem] grid-cols-3 px-3 pb-2 lg:px-6 lg:pb-0 lg:pt-2">
         {AREAS.map(({ href, icone, titulo }) => (

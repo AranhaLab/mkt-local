@@ -64,7 +64,7 @@ Valores da identidade **Cianorte Tem** (guardada para o lançamento; é também 
 - Home geral com, nesta ordem: carrossel patrocinado (H1), atalhos de categoria, faixa de confiança, **Mais vendidos**, anúncio em faixa (M1), **Melhores preços** (com produto patrocinado C1), vitrine "Direto das confecções" (identidade local), **Em alta**, dupla de anúncios (M2), **Lojas da cidade** e chamada para lojistas.
 - Cada **categoria** tem página própria com a mesma lógica: banner de topo (K1), Mais vendidos da categoria, Melhores preços, todos os produtos com filtros e anúncio lateral (L1).
 - Filtros mínimos: mais vendidos, menor preço, maior desconto, chega hoje, retirada na loja, lojas oficiais.
-- **[DECIDIDO pelo PO 16/12/2026]** Mobile/PWA: cabeçalho com marca, acesso à conta, CEP, busca, categorias, favoritos e sacola. A **barra inferior flutuante** reúne Marketplace, Classificados e Perto de mim, com a aba ativa voltada para o conteúdo acima. Na página de produto, a barra dá lugar à barra de compra fixa.
+- **[DECIDIDO pelo PO 16/12/2026]** Mobile/PWA: cabeçalho com marca, acesso à conta, CEP, busca, categorias, favoritos e sacola. A **barra inferior** reúne Marketplace, Classificados e Perto de mim, com a aba ativa voltada para o conteúdo acima. **[DECIDIDO pelo PO 16/12/2026]** No celular ela fica fixa e colada no rodapé da tela, de ponta a ponta (não flutua mais): o conteúdo se esmaece numa faixa de 28 px acima dela e a aba ativa se une à página, o mesmo efeito das abas do computador. Depois do rodapé do site há uma faixa na cor da página (`h-bottom-nav`) para o esmaecido não cair sobre o rodapé escuro. Na página de produto, a barra dá lugar à barra de compra fixa.
 
 ### 5.2 Localização e cobertura (PRD-03, PRD-09)
 - O CEP orienta as ofertas. Fora da cobertura, a compra é **bloqueada também por acesso direto** (URL do produto).
@@ -715,7 +715,7 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 
 **Passagem para o Codex (16/12/2026): estado das entregas de Classificados e Perto de mim**
 - Duas branches, cada uma com seu PR para o `main` (abertos pelo link do push; nada foi mesclado):
-    - `feat/classificados-categorias`: tudo desta seção (§13.25).
+    - `feat/classificados-categorias`: tudo desta seção (§13.25) e a barra inferior fixa no rodapé do celular (§5.1, `MenuAreas.tsx` e `Rodape.tsx`).
     - `feat/perto-de-mim-rotas`: ícones por atividade no mapa, rota de carro pelas ruas (OSRM de demonstração, liberado no `connect-src`), "Ver mapa grande" em tela cheia. Documentado no fim de §13.23. Arquivos: `lib/regras/rota.ts`, `hooks/useRota.ts`, `components/localizacao/MapaGrande.tsx` e `MapaLocal.tsx`.
     - As duas mesclam sem conflito, em qualquer ordem. O `Icone.tsx` tem os mesmos ícones novos nas duas (alteração idêntica, de propósito).
 - Foram feitas em worktrees separados (`AranhaProjects/mkt-local-trabalho` e `AranhaProjects/mkt-local-perto`, com `apps/web/node_modules` como junção para o da pasta principal), porque a pasta principal tinha uma alteração não comitada de outra pessoa (`suavizarTopo` no `HeroAnuncios`), que não foi tocada. Depois do merge, os worktrees podem ser removidos com `git worktree remove`.
