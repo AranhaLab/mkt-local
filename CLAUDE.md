@@ -673,6 +673,14 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 - **Isolamento continua:** cidade não cadastrada é recusada pelo middleware e por `getTenant()`; produto ou loja de outra cidade e id inexistente respondem 404 pela própria página.
 - **Como conferir:** `.next*/prerender-manifest.json`, em `dynamicRoutes`, deve mostrar `fallback: null` para `/[tenant]/p/[produto]` e `/[tenant]/loja/[loja]`. Depois do deploy, `/p/p1` e `/loja/vale-azul` devem responder 200.
 
+### 13.23 Classificados e busca de estabelecimentos próximos (16/12/2026)
+
+- **[DECIDIDO pelo PO]** O MKT Local tem duas áreas além da compra de produtos de lojas: **Classificados** para anúncios gratuitos entre pessoas e **Perto de mim** para encontrar comércio e serviços pelo mapa, incluindo oficinas.
+- **Classificados:** a pessoa pode oferecer um item ou anunciar o que procura, com categoria, bairro, descrição, preço ou orçamento opcional, foto opcional e contato via WhatsApp informado para o anúncio. A negociação é direta. Na demonstração, os novos anúncios ficam no navegador, separados por cidade, e podem ser removidos pelo mesmo navegador.
+- **Perto de mim:** busca por nome, atividade ou bairro. Com autorização de GPS, ordena pela distância aproximada em linha reta. A busca também funciona sem GPS. A posição do visitante fica na tela durante a consulta; a distância do diretório é independente do frete.
+- **Cadastro da unidade:** o lojista pode indicar a atividade e marcar o ponto por GPS ou pelo mapa no cadastro da matriz e de filiais. A alteração de endereço limpa o ponto anterior. Na demonstração, unidades aprovadas de uma loja visível com o ponto marcado entram no diretório do mesmo navegador. Os exemplos existentes são fictícios.
+- **[PENDENTE]** Para uso público, persistir anúncios e pontos no servidor por cidade e responsável, com moderação de anúncios, controle de publicação e armazenamento de mídia. O mapa da demonstração usa OpenStreetMap.
+
 ## 14. Infraestrutura **[DECIDIDO 18/11/2026]**
 
 - **Servidor:** uma VPS. **Tudo roda em Docker** (front, back, banco e serviços futuros). Qualquer máquina sobe o ambiente inteiro com `docker compose`, o que facilita trocar de máquina ou receber um novo desenvolvedor.

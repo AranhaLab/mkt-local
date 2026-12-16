@@ -14,8 +14,9 @@ import {
   type ResultadoTrajeto,
 } from '@/lib/regras/logistica';
 import { usePainel } from '@/stores/painel';
-import type { Loja, StatusCadastroLoja } from '@/types/domain';
+import type { Loja, StatusCadastroLoja, Unidade } from '@/types/domain';
 import { avisar } from './Comum';
+import { LocalizacaoUnidade } from './LocalizacaoUnidade';
 
 const emReais = (c: number | null) => (c === null ? '' : (c / 100).toFixed(2).replace('.', ','));
 
@@ -257,16 +258,16 @@ const ROTULO_STATUS: Record<StatusCadastroLoja, [string, string]> = {
 };
 
 /** Unidades/filiais (PRD-02): cada uma com cadastro e aprovação próprios; não aprovada não vende. */
+const filialVazia = (): Omit<Unidade, 'id' | 'status'> => ({
+  nome: '', endereco: '', bairro: '', cep: '', horario: 'Seg a sáb, 8h às 18h', atividade: '',
+});
+
 export function UnidadesLoja({ loja }: { loja: Loja }) {
+  const tenant = useTenant();
   const filiais = usePainel((s) => s.filiais);
   const [aberto, setAberto] = useState(false);
-  const [f, setF] = useState({
-    nome: '',
-    endereco: '',
-    bairro: '',
-    cep: '',
-    horario: 'Seg a sáb, 8h às 18h',
-  });
+  const [f, setF] = useState(filialVazia);
+  const enderecoAtual = (u: typeof f) => [u.endereco, u.bairro, u.cep].join('\n');
   const [tentou, setTentou] = useState(false);
   const faltando = (['nome', 'endereco', 'bairro', 'cep'] as const).filter((k) =>
     k === 'cep' ? f.cep.replace(/\D/g, '').length !== 8 : !f[k].trim(),
@@ -280,17 +281,23 @@ export function UnidadesLoja({ loja }: { loja: Loja }) {
     avisar('Unidade enviada para análise. Ela só vende depois de aprovada.');
     setAberto(false);
     setTentou(false);
-    setF({ nome: '', endereco: '', bairro: '', cep: '', horario: 'Seg a sáb, 8h às 18h' });
+    setF(filialVazia());
   };
 
-  const campo = (k: keyof typeof f, rotulo: string, extra: Record<string, unknown> = {}) => (
+  const campo = (k: Exclude<keyof typeof f, 'pontoMapa'>, rotulo: string, extra: Record<string, unknown> = {}) => (
     <div className="campo">
       <label htmlFor={`un-${k}`}>{rotulo}</label>
       <input
         id={`un-${k}`}
         className="input"
-        value={f[k]}
-        onChange={(e) => setF((a) => ({ ...a, [k]: e.target.value }))}
+        value={f[k] ?? ''}
+        onChange={(e) => {
+          const valor = e.target.value;
+          setF((a) => ({
+            ...a, [k]: valor,
+            pontoMapa: ['cep', 'endereco', 'bairro'].includes(k) ? undefined : a.pontoMapa,
+          }));
+        }}
         aria-invalid={tentou && (faltando as string[]).includes(k) ? true : undefined}
         {...extra}
       />
@@ -348,6 +355,11 @@ export function UnidadesLoja({ loja }: { loja: Loja }) {
             {campo('endereco', 'Endereço (rua e número)', { autoComplete: 'address-line1' })}
             {campo('bairro', 'Bairro')}
             {campo('horario', 'Horário de funcionamento')}
+            {campo('atividade', 'Atividade do estabelecimento', { maxLength: 100 })}
+            <LocalizacaoUnidade posicao={f.pontoMapa?.coordenadas} travado={false}
+              aoMarcar={(coordenadas) => setF((atual) => enderecoAtual(atual) === enderecoAtual(f) ? ({
+                ...atual, pontoMapa: coordenadas ? { tenant: tenant.slug, coordenadas } : undefined,
+              }) : atual)} />
           </div>
           <span className="dica">
             A unidade tem cadastro e aprovação próprios. Enquanto estiver em análise, ela não vende.

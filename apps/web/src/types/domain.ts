@@ -9,6 +9,15 @@
  */
 
 export type Centavos = number;
+export interface Coordenadas {
+  latitude: number;
+  longitude: number;
+}
+
+export interface PontoUnidade {
+  tenant: string;
+  coordenadas: Coordenadas;
+}
 
 /* ---------- White label ---------- */
 export interface Tenant {
@@ -365,6 +374,8 @@ export interface Unidade {
   bairro: string;
   cep: string;
   horario: string;
+  atividade?: string;
+  pontoMapa?: PontoUnidade;
   status: StatusCadastroLoja;
 }
 

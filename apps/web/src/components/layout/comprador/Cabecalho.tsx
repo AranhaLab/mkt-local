@@ -54,6 +54,19 @@ export function Cabecalho({
         </div>
         <BarraCategorias categorias={categorias} letreiro={letreiro} informativos={informativos} />
       </header>
+      <nav aria-label="Áreas do marketplace" className="border-b border-borda bg-branco">
+        <div className="mx-auto grid max-w-container grid-cols-3 px-3 sm:flex sm:gap-x-5 sm:px-4">
+          <Link href="/" className="inline-flex min-h-toque items-center justify-center gap-1.5 px-1 text-sm font-semibold text-marinho sm:px-2">
+            <Icone nome="store" tamanho="sm" className="hidden sm:inline-block" /> Marketplace
+          </Link>
+          <Link href="/classificados" className="inline-flex min-h-toque items-center justify-center gap-1.5 px-1 text-sm font-semibold text-marinho sm:px-2">
+            <Icone nome="tag" tamanho="sm" className="hidden sm:inline-block" /> Classificados
+          </Link>
+          <Link href="/perto" className="inline-flex min-h-toque items-center justify-center gap-1.5 px-1 text-sm font-semibold text-marinho sm:px-2">
+            <Icone nome="pin" tamanho="sm" className="hidden sm:inline-block" /> Perto de mim
+          </Link>
+        </div>
+      </nav>
     </>
   );
 }

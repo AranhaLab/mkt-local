@@ -3,6 +3,7 @@
  * Etapas: empresa → responsável → unidade → recebimento → documentos → revisão e aceite.
  */
 import { celularValido, cepValido, cpfValido, emailValido, soDigitos } from './cadastro';
+import type { PontoUnidade } from '@/types/domain';
 
 export interface ArquivoEnviado {
   nome: string;
@@ -12,7 +13,15 @@ export interface ArquivoEnviado {
 export interface CadastroLoja {
   empresa: { cnpj: string; razao: string; fantasia: string; ie: string };
   responsavel: { nome: string; cpf: string; email: string; celular: string };
-  unidade: { cep: string; rua: string; numero: string; bairro: string; horario: string };
+  unidade: {
+    cep: string;
+    rua: string;
+    numero: string;
+    bairro: string;
+    horario: string;
+    atividade?: string;
+    pontoMapa?: PontoUnidade;
+  };
   recebimento: { conectado: boolean; conta: string };
   documentos: {
     cartaoCnpj?: ArquivoEnviado;

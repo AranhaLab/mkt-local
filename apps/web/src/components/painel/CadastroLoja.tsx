@@ -22,6 +22,7 @@ import { tamanhoLegivel } from '@/lib/regras/posVenda';
 import { usePainel } from '@/stores/painel';
 import { AguardaPainel, TituloPainel, avisar } from './Comum';
 import { LogoCadastro } from './LogoCadastro';
+import { LocalizacaoUnidade } from './LocalizacaoUnidade';
 import { useLojaExibida, useLojaPainel } from './PainelContexto';
 
 const STATUS: Record<string, [string, string]> = {
@@ -84,6 +85,9 @@ function Assistente({ inicial }: { inicial: CadastroLoja }) {
       usePainel.getState().salvarCadastro(novo);
       return novo;
     });
+  const enderecoAtual = (u: CadastroLoja['unidade']) => [u.cep, u.rua, u.numero, u.bairro].join('\n');
+  const mudarEndereco = (chave: 'cep' | 'rua' | 'numero' | 'bairro', valor: string) =>
+    muda((x) => ({ ...x, unidade: { ...x.unidade, [chave]: valor, pontoMapa: undefined } }));
   const ir = (i: number) => {
     setEtapa(i);
     setTentou(false);
@@ -311,7 +315,7 @@ function Assistente({ inicial }: { inicial: CadastroLoja }) {
               'cl-cep',
               'CEP',
               c.unidade.cep,
-              (v) => muda((x) => ({ ...x, unidade: { ...x.unidade, cep: mascaraCep(v) } })),
+              (v) => mudarEndereco('cep', mascaraCep(v)),
               {
                 erro: 'cep',
                 modo: 'numeric',
@@ -322,7 +326,7 @@ function Assistente({ inicial }: { inicial: CadastroLoja }) {
               'cl-bairro',
               'Bairro',
               c.unidade.bairro,
-              (v) => muda((x) => ({ ...x, unidade: { ...x.unidade, bairro: v } })),
+              (v) => mudarEndereco('bairro', v),
               {
                 erro: 'bairro',
               },
@@ -331,7 +335,7 @@ function Assistente({ inicial }: { inicial: CadastroLoja }) {
               'cl-rua',
               'Rua',
               c.unidade.rua,
-              (v) => muda((x) => ({ ...x, unidade: { ...x.unidade, rua: v } })),
+              (v) => mudarEndereco('rua', v),
               {
                 erro: 'rua',
                 auto: 'address-line1',
@@ -341,7 +345,7 @@ function Assistente({ inicial }: { inicial: CadastroLoja }) {
               'cl-numero',
               'Número',
               c.unidade.numero,
-              (v) => muda((x) => ({ ...x, unidade: { ...x.unidade, numero: v } })),
+              (v) => mudarEndereco('numero', v),
               {
                 erro: 'numero',
               },
@@ -349,6 +353,21 @@ function Assistente({ inicial }: { inicial: CadastroLoja }) {
             {campo('cl-horario', 'Horário de funcionamento', c.unidade.horario, (v) =>
               muda((x) => ({ ...x, unidade: { ...x.unidade, horario: v } })),
             )}
+            {campo(
+              'cl-atividade',
+              'Atividade do estabelecimento',
+              c.unidade.atividade ?? '',
+              (v) => muda((x) => ({ ...x, unidade: { ...x.unidade, atividade: v.slice(0, 100) } })),
+              { dica: 'Ex.: oficina mecânica, eletricista ou pet shop.' },
+            )}
+            <LocalizacaoUnidade
+              posicao={c.unidade.pontoMapa?.tenant === tenant.slug ? c.unidade.pontoMapa.coordenadas : undefined}
+              travado={travado}
+              aoMarcar={(coordenadas) => muda((x) => enderecoAtual(x.unidade) === enderecoAtual(c.unidade) ? ({
+                ...x,
+                unidade: { ...x.unidade, pontoMapa: coordenadas ? { tenant: tenant.slug, coordenadas } : undefined },
+              }) : x)}
+            />
           </div>
         )}
 

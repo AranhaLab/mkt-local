@@ -46,6 +46,12 @@ export default async function Busca({ params, searchParams }: Props) {
         acao={<span className="text-[13px] text-grafite-2">{itens.length} produtos</span>}
       />
       <div className="my-[26px] flex flex-col gap-3">
+        {termo && (
+          <nav aria-label="Pesquisar em outras áreas" className="flex flex-wrap gap-2">
+            <Link className="btn btn-ghost btn-sm" href={`/perto?q=${encodeURIComponent(termo)}`}>Buscar estabelecimentos</Link>
+            <Link className="btn btn-ghost btn-sm" href={`/classificados?q=${encodeURIComponent(termo)}`}>Buscar nos classificados</Link>
+          </nav>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <PainelFiltros base="/busca" facetas={facetas} atuais={laterais} manter={{ q: termo }} />
         </div>
