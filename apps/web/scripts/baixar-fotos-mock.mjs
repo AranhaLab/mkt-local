@@ -1,6 +1,6 @@
 /**
  * Baixa as fotos ilustrativas dos produtos da demonstração (Unsplash, licença livre)
- * para public/produtos/<produto>-<n>.webp e as dos anúncios para public/anuncios/. Moda em 4:5 e o resto em 1:1 (CLAUDE.md §3).
+ * para public/produtos/<produto>-<n>.webp, as dos anúncios para public/anuncios/ e as dos classificados para public/classificados/. Moda em 4:5 e o resto em 1:1 (CLAUDE.md §3).
  * Uso: node scripts/baixar-fotos-mock.mjs   (só baixa o que ainda não existe)
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ mkdirSync(destino, { recursive: true });
 let baixadas = 0;
 let bytes = 0;
 for (const [produto, ids] of Object.entries(fotos)) {
-  if (produto.startsWith('_') || produto === 'anuncios') continue;
+  if (produto.startsWith('_') || produto === 'anuncios' || produto === 'classificados') continue;
   const [w, h] = MODA.has(produto) ? [800, 1000] : [800, 800];
   for (const [i, id] of ids.entries()) {
     const arquivo = join(destino, `${produto}-${i + 1}.webp`);
@@ -38,6 +38,22 @@ const destinoAnuncios = join(raiz, 'public/anuncios');
 mkdirSync(destinoAnuncios, { recursive: true });
 for (const [nome, [id, w, h]] of Object.entries(fotos.anuncios ?? {})) {
   const arquivo = join(destinoAnuncios, `${nome}.webp`);
+  if (existsSync(arquivo)) continue;
+  const r = await fetch(`https://images.unsplash.com/photo-${id}?w=${w}&h=${h}&fit=crop&crop=entropy&fm=webp&q=72`);
+  if (!r.ok) {
+    console.error(`ERRO ${r.status} ${nome} ${id}`);
+    continue;
+  }
+  const buf = Buffer.from(await r.arrayBuffer());
+  writeFileSync(arquivo, buf);
+  baixadas++;
+  bytes += buf.length;
+}
+// Fotos dos classificados de exemplo: public/classificados/<nome>.webp, 4:3 (CLAUDE.md §13.25).
+const destinoClassificados = join(raiz, 'public/classificados');
+mkdirSync(destinoClassificados, { recursive: true });
+for (const [nome, [id, w, h]] of Object.entries(fotos.classificados ?? {})) {
+  const arquivo = join(destinoClassificados, `${nome}.webp`);
   if (existsSync(arquivo)) continue;
   const r = await fetch(`https://images.unsplash.com/photo-${id}?w=${w}&h=${h}&fit=crop&crop=entropy&fm=webp&q=72`);
   if (!r.ok) {

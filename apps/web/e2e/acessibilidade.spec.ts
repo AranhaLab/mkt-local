@@ -13,6 +13,7 @@ const PAGINAS = [
   '/p/p1',
   '/loja/vale-azul',
   '/sacola',
+  '/classificados',
   '/cadastro',
   '/painel',
   '/painel/anuncios',

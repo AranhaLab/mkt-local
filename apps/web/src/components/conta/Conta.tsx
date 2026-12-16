@@ -8,6 +8,7 @@ import { CabecalhoPagina, CaixaVazia } from '@/components/ui/Basicos';
 import { Icone } from '@/components/ui/Icone';
 import { ABAS_CONTA as ABAS } from '@/lib/conta';
 import { Conversas, Downloads } from './AbasPosVenda';
+import { MeusAnuncios } from './MeusAnuncios';
 import { CartaoProduto } from '@/components/vitrine/CartaoProduto';
 import { GradeProdutos } from '@/components/vitrine/GradeProdutos';
 import { api } from '@/lib/api';
@@ -63,6 +64,7 @@ export function Conta({ aba }: { aba: string }) {
           {aba === 'pedidos' && <MeusPedidos />}
           {aba === 'downloads' && <Downloads />}
           {aba === 'conversas' && <Conversas />}
+          {aba === 'anuncios' && <MeusAnuncios />}
           {aba === 'enderecos' && <Enderecos />}
           {aba === 'favoritos' && <Favoritos />}
           {aba === 'privacidade' && <Privacidade />}
