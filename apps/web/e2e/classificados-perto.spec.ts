@@ -60,7 +60,58 @@ test('perto de mim: pesquisa pela busca geral e ordena oficinas pelo GPS', async
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('link', { name: 'Abrir no mapa' })).toHaveAttribute('href', /mlat=-23\.6703/);
+  await expect(page.getByRole('link', { name: 'Abrir no mapa' })).toHaveAttribute('href', /directions/);
+});
+
+test('perto de mim: ícone da atividade, rota pelas ruas e mapa grande', async ({ page, context }) => {
+  // Serviço de rota simulado: o teste não depende do servidor público do OSRM.
+  let consultas = 0;
+  await page.route('https://router.project-osrm.org/**', (rota) => {
+    consultas++;
+    return rota.fulfill({
+      json: {
+        code: 'Ok',
+        routes: [
+          {
+            distance: 3240,
+            duration: 425,
+            geometry: {
+              coordinates: [
+                [-52.6084, -23.6513],
+                [-52.607, -23.655],
+                [-52.6054, -23.6612],
+              ],
+            },
+          },
+        ],
+      },
+    });
+  });
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -23.6513, longitude: -52.6084 });
+  await primeiraVisita(page);
+  await page.goto('/perto?q=oficina');
+  const mapa = page.getByRole('region', { name: 'Mapa de localização' });
+  await expect(
+    mapa.getByRole('button', { name: 'Mostrar Oficina Avenida no mapa' }).locator('svg'),
+  ).toBeVisible();
+  // Sem localização, nada é consultado.
+  expect(consultas).toBe(0);
+  await page.getByRole('button', { name: 'Usar minha localização' }).click();
+  await mapa.getByRole('button', { name: 'Mostrar Oficina Avenida no mapa' }).click();
+  await expect(page.getByText('3,2 km · 8 min de carro')).toBeVisible();
+  await expect(mapa.locator('polyline')).toHaveCount(2);
+
+  await page.getByRole('button', { name: 'Ver mapa grande' }).click();
+  const grande = page.getByRole('dialog', { name: /Mapa grande: Oficina Avenida/ });
+  await expect(grande).toBeVisible();
+  await expect(grande.getByText('3,2 km · 8 min de carro')).toBeVisible();
+  await expect(grande.locator('polyline')).toHaveCount(2);
+  await grande.getByRole('button', { name: 'Voltar para a lista' }).click();
+  await expect(grande).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ver mapa grande' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('localização da matriz: guarda GPS, entra no diretório e limpa ao mudar endereço', async ({

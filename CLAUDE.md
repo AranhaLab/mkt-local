@@ -684,6 +684,13 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
     - Entrada suave do conteúdo de cada área (`ConteudoArea.tsx`) e números do painel que sobem até o valor (`IndicadoresAnimados.tsx`), com a biblioteca `framer-motion`, aprovada pelo PO. Tudo respeita "reduzir movimento" (`useMovimentoReduzido`).
     - Painel › Visão geral ganhou o bloco de pedidos por situação (`PedidosPorSituacao.tsx`).
     - Testes: `e2e/classificados-perto.spec.ts` e `e2e/menu-areas-motion.spec.ts`; a checagem de alvos de toque passou a olhar a navegação "Áreas do marketplace".
+- **[DECIDIDO pelo PO 16/12/2026] Mapa com ícones, rota e mapa grande:**
+    - Cada ponto do mapa e da lista mostra o ícone da atividade em vez de número: igreja, chave (oficina), talheres (restaurante), carrinho (mercado), remédio (farmácia) etc.; atividade sem regra vira sacola (comércio). Regras em `iconeAtividade` (`lib/regras/rota.ts`).
+    - Com "Usar minha localização", o lugar escolhido ganha a **rota de carro pelas ruas** desenhada no mapa, com distância e tempo estimado sem trânsito ("3,2 km · 8 min de carro"). A lista continua em linha reta. Destino a mais de 50 km não pede rota. Falha do serviço mostra a distância em linha reta. "Abrir no mapa" passa a abrir o trajeto no OpenStreetMap.
+    - **Ver mapa grande** abre o mapa em tela cheia dentro da plataforma, com "Voltar para a lista" (também Esc), o trajeto e o resumo da rota.
+    - **Privacidade:** a posição só sai do aparelho para calcular a rota, depois do toque em "Usar minha localização", sem cookies nem referer.
+    - **[PROPOSTA] Serviço de rota da demonstração:** servidor público de demonstração do OSRM (`router.project-osrm.org`, liberado no `connect-src` da CSP), sem garantia de disponibilidade nem limite contratado. **[PENDENTE]** Produção: provedor pago (Google Routes ou Mapbox Directions) chamado pelo back-end, com chave fora do navegador e trânsito em tempo real.
+    - Testes: `rota.test.ts` e `e2e/classificados-perto.spec.ts` (serviço de rota simulado).
 
 ### 13.24 Banner principal da home em destaque (16/12/2026)
 - **[DECIDIDO pelo PO]** Na home do marketplace, o carrossel H1 ficou grande e de ponta a ponta, como nos grandes marketplaces: a parte de baixo da foto se dissolve na cor da página e a fileira de atalhos de categoria, num cartão branco, sobe por cima dessa faixa. Vale só para a home.
