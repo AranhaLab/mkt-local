@@ -28,6 +28,11 @@ export default async function Privacidade({ params }: { params: Promise<{ tenant
         Necessários (sempre ativos), de medição e de anúncios (opcionais). Você muda a escolha a qualquer
         momento em Conta › Privacidade.
       </p>
+      <p>
+        Com sua permissão, guardamos neste navegador os identificadores dos produtos encontrados nas buscas
+        recentes para sugerir produtos na vitrine e na sacola. Você pode apagar esse histórico em Limpar
+        buscas recentes ou revogando a permissão em Conta › Privacidade.
+      </p>
       <h3>5. Seus direitos</h3>
       <p>
         Acesso, correção, portabilidade, exclusão e revogação de consentimento. Contato do encarregado:{' '}

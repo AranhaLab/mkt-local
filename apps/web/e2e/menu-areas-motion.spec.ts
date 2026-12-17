@@ -7,6 +7,12 @@ test('a aba pública acompanha a página e se une ao fundo do conteúdo', async 
   const aba = menu.locator('[aria-current="page"]');
   await expect(aba).toHaveText('Marketplace');
   await expect(menu).toHaveCSS('position', isMobile ? 'fixed' : 'static');
+  if (!isMobile) {
+    const recortes = await aba.evaluate((elemento) =>
+      ['::before', '::after'].map((lado) => getComputedStyle(elemento, lado).clipPath),
+    );
+    expect(recortes.every((recorte) => recorte.startsWith('inset('))).toBe(true);
+  }
   if (isMobile) {
     // Barra colada no rodapé da tela, de ponta a ponta.
     const caixa = await menu.boundingBox();

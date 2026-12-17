@@ -13,6 +13,7 @@ import { CartaoProduto } from '@/components/vitrine/CartaoProduto';
 import { FaixaConfianca } from '@/components/vitrine/FaixaConfianca';
 import { GradeProdutos } from '@/components/vitrine/GradeProdutos';
 import { SecaoCarrossel } from '@/components/vitrine/SecaoCarrossel';
+import { SugestoesDaPesquisa } from '@/components/vitrine/SugestoesDaPesquisa';
 import { api } from '@/lib/api';
 import { getTenant } from '@/lib/tenant';
 import { montarItens } from '@/lib/vitrine';
@@ -70,6 +71,8 @@ export default async function Home({ params }: Props) {
           { icone: 'refresh', titulo: '7 dias para desistir', texto: 'Direito de arrependimento garantido.' },
         ]}
       />
+
+      <SugestoesDaPesquisa local="home" />
 
       <SecaoCarrossel
         id="vendidos"

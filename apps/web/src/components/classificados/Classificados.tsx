@@ -98,6 +98,7 @@ export function Classificados({
   const contagemGrupo = contarPorGrupo(todos);
   // Grupo aberto no menu: o escolhido, ou o da categoria escolhida.
   const grupoAberto = filtros.grupo ?? (filtros.categoriaId ? grupoDe(filtros.categoriaId) : undefined);
+  const grupoCategorias = GRUPOS_CLASSIFICADOS.find((grupo) => grupo.id === grupoAberto);
   const pertoDe = origem ? bairroMaisProximo(origem, centros) : undefined;
   const bairros = bairrosDe(todos);
   const ativos = [
@@ -186,41 +187,64 @@ export function Classificados({
                   <span className="text-xs opacity-80">{contagemGrupo[g.id]}</span>
                   <Icone nome={aberto ? 'chevD' : 'chevR'} tamanho="sm" />
                 </button>
-                {aberto && (
-                  <ul
-                    id={`subcategorias-${g.id}`}
-                    aria-label={`Subcategorias de ${g.nome}`}
-                    className="m-0 ml-4 mt-0.5 flex list-none flex-col gap-0.5 border-0 border-l border-solid border-borda p-0 pl-1.5"
-                  >
-                    {categoriasDoGrupo(g.id).map((c) => {
-                      const sub = filtros.categoriaId === c.id;
-                      return (
-                        <li key={c.id}>
-                          <button
-                            type="button"
-                            aria-pressed={sub}
-                            onClick={() =>
-                              mudar({
-                                grupo: g.id,
-                                categoriaId: sub ? undefined : c.id,
-                                ...(g.id === 'servico' ? { estado: undefined } : {}),
-                              })
-                            }
-                            className={itemMenu(sub)}
-                          >
-                            <Icone nome={c.icone} tamanho="sm" />
-                            <span className="flex-1">{c.nome}</span>
-                            <span className="text-xs opacity-80">{contagem[c.id] ?? 0}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
               </li>
             );
           })}
         </ul>
+        <fieldset className="mt-4">
+          <legend className={TITULO_FILTRO}>Valor (R$)</legend>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="campo text-sm">
+              Mínimo
+              <input
+                className="input"
+                inputMode="decimal"
+                value={precos.min}
+                onChange={(e) => aplicarPreco('min', e.target.value)}
+              />
+            </label>
+            <label className="campo text-sm">
+              Máximo
+              <input
+                className="input"
+                inputMode="decimal"
+                value={precos.max}
+                onChange={(e) => aplicarPreco('max', e.target.value)}
+              />
+            </label>
+          </div>
+        </fieldset>
+        {grupoCategorias && (
+          <ul
+            id={`subcategorias-${grupoCategorias.id}`}
+            aria-label={`Subcategorias de ${grupoCategorias.nome}`}
+            className="m-0 ml-4 mt-4 flex list-none flex-col gap-0.5 border-0 border-l border-solid border-borda p-0 pl-1.5"
+          >
+            {categoriasDoGrupo(grupoCategorias.id).map((c) => {
+              const sub = filtros.categoriaId === c.id;
+              return (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    aria-pressed={sub}
+                    onClick={() =>
+                      mudar({
+                        grupo: grupoCategorias.id,
+                        categoriaId: sub ? undefined : c.id,
+                        ...(grupoCategorias.id === 'servico' ? { estado: undefined } : {}),
+                      })
+                    }
+                    className={itemMenu(sub)}
+                  >
+                    <Icone nome={c.icone} tamanho="sm" />
+                    <span className="flex-1">{c.nome}</span>
+                    <span className="text-xs opacity-80">{contagem[c.id] ?? 0}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </nav>
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-sm font-bold uppercase tracking-[.06em] text-grafite-2">
@@ -342,31 +366,6 @@ export function Classificados({
           </div>
         )}
       </div>
-      <fieldset>
-        <legend className="mb-1.5 text-sm font-bold uppercase tracking-[.06em] text-grafite-2">
-          Valor (R$)
-        </legend>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="campo text-sm">
-            Mínimo
-            <input
-              className="input"
-              inputMode="decimal"
-              value={precos.min}
-              onChange={(e) => aplicarPreco('min', e.target.value)}
-            />
-          </label>
-          <label className="campo text-sm">
-            Máximo
-            <input
-              className="input"
-              inputMode="decimal"
-              value={precos.max}
-              onChange={(e) => aplicarPreco('max', e.target.value)}
-            />
-          </label>
-        </div>
-      </fieldset>
       {ativos > 0 && (
         <button type="button" className="btn btn-ghost btn-sm min-h-toque" onClick={limpar}>
           Limpar filtros

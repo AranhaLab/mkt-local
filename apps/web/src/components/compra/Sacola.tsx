@@ -7,6 +7,7 @@ import { Icone } from '@/components/ui/Icone';
 import { ArteProduto, capaDe } from '@/components/vitrine/ArteProduto';
 import { BarraFreteGratis } from '@/components/vitrine/BarraFreteGratis';
 import { AvatarLoja } from '@/components/vitrine/CartaoLoja';
+import { SugestoesDaPesquisa } from '@/components/vitrine/SugestoesDaPesquisa';
 import { useSacolaDetalhada } from '@/hooks/useSacolaDetalhada';
 import { reais } from '@/lib/regras/dinheiro';
 import { totalItens, useComprador } from '@/stores/comprador';
@@ -26,16 +27,19 @@ export function Sacola() {
   if (!hidratado || (carregando && itens.length)) return <div className="min-h-[50vh]" aria-busy="true" />;
   if (!itens.length)
     return (
-      <CaixaVazia
-        icone="bag"
-        titulo="Sua sacola está vazia"
-        texto={`Navegue pelas lojas de ${tenant.nome} e adicione o que quiser. Você não precisa de conta para montar a sacola.`}
-        acao={
-          <Link href="/" className="btn btn-primary">
-            Começar a comprar
-          </Link>
-        }
-      />
+      <>
+        <CaixaVazia
+          icone="bag"
+          titulo="Sua sacola está vazia"
+          texto={`Navegue pelas lojas de ${tenant.nome} e adicione o que quiser. Você não precisa de conta para montar a sacola.`}
+          acao={
+            <Link href="/" className="btn btn-primary">
+              Começar a comprar
+            </Link>
+          }
+        />
+        <SugestoesDaPesquisa local="sacola" />
+      </>
     );
 
   const n = grupos.length;
@@ -166,15 +170,12 @@ export function Sacola() {
             <span>Total</span>
             <span>{reais(subtotal)}</span>
           </div>
-          <Link
-            href={usuario ? '/checkout' : '/entrar?next=checkout'}
-            className="btn btn-primary btn-lg w-full"
-          >
+          <Link href="/checkout" className="btn btn-primary btn-lg w-full">
             Continuar a compra
           </Link>
           {!usuario && (
             <span className="text-center text-xs text-grafite-2">
-              Para fechar a compra você entra ou cria sua conta. Sua sacola fica guardada.
+              Entre ou crie sua conta na próxima tela. Sua sacola fica guardada.
             </span>
           )}
           <span className="flex items-center justify-center gap-1.5 text-xs text-grafite-2">
@@ -183,6 +184,10 @@ export function Sacola() {
           </span>
         </aside>
       </div>
+      <SugestoesDaPesquisa
+        local="sacola"
+        categoriasDaSacola={grupos.flatMap((grupo) => grupo.linhas.map(({ categoria }) => categoria.id))}
+      />
     </>
   );
 }

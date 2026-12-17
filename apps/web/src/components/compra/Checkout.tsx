@@ -2,9 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTenant } from '@/components/providers/TenantProvider';
-import { CabecalhoPagina } from '@/components/ui/Basicos';
 import { Icone } from '@/components/ui/Icone';
 import { AvatarLoja } from '@/components/vitrine/CartaoLoja';
 import { useSacolaDetalhada, type GrupoLoja } from '@/hooks/useSacolaDetalhada';
@@ -14,6 +13,8 @@ import { reais } from '@/lib/regras/dinheiro';
 import { cepAtendido, podeRetirar } from '@/lib/regras/frete';
 import { useComprador, type EtapaCheckout } from '@/stores/comprador';
 import type { Endereco, ModoEntrega, Pedido } from '@/types/domain';
+import { ContatoCheckout } from './ContatoCheckout';
+import { ResumoCheckout } from './ResumoCheckout';
 
 const ETAPAS: Array<[EtapaCheckout, string]> = [
   ['entrega', 'Entrega'],
@@ -30,23 +31,26 @@ const ENDERECO_VAZIO: Endereco = { cep: '', rua: '', numero: '', bairro: '', com
 export function Checkout() {
   const tenant = useTenant();
   const router = useRouter();
-  const usuario = useComprador((s) => s.usuario)!;
+  const hidratado = useComprador((s) => s.hidratado);
+  const usuario = useComprador((s) => s.usuario);
   const itens = useComprador((s) => s.itens);
   const cepAtual = useComprador((s) => s.cep ?? tenant.cepPadrao);
   const rascunho = useComprador((s) => s.checkout);
   const { atualizarCheckout, salvarEndereco, registrarPedido, avisar } = useComprador.getState();
   const { grupos, subtotal, carregando } = useSacolaDetalhada();
 
-  const [end, setEnd] = useState<Endereco>(usuario.endereco ?? { ...ENDERECO_VAZIO, cep: cepAtual });
-  const [cpfNota, setCpfNota] = useState(usuario.cpf);
+  const [enderecoDigitado, setEnderecoDigitado] = useState<Partial<Endereco>>({});
+  const [cpfDigitado, setCpfDigitado] = useState<string>();
   const [enviando, setEnviando] = useState(false);
   // Uma chave por tentativa: clicar duas vezes em "Confirmar" não cria dois pedidos (Idempotency-Key).
   const [chaveIdempotencia] = useState(() => crypto.randomUUID());
 
   useEffect(() => {
-    if (!itens.length && !enviando) router.replace('/sacola');
-  }, [itens.length, enviando, router]);
+    if (hidratado && !itens.length && !enviando) router.replace('/sacola');
+  }, [hidratado, itens.length, enviando, router]);
 
+  const end = { ...ENDERECO_VAZIO, cep: cepAtual, ...usuario?.endereco, ...enderecoDigitado };
+  const cpfNota = cpfDigitado ?? usuario?.cpf ?? '';
   const naCidade = cepAtendido(tenant, end.cep || cepAtual);
   const opcoes = (g: GrupoLoja) => ({
     entrega: g.loja.entrega && naCidade,
@@ -62,39 +66,52 @@ export function Checkout() {
     return o.entrega ? 'entrega' : o.retirada ? 'retirada' : null;
   };
 
-  const totais = useMemo(() => {
-    const frete = grupos.reduce((a, g) => a + (modoDe(g) === 'entrega' ? g.frete : 0), 0);
-    return { frete, total: subtotal + frete };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [grupos, subtotal, rascunho.modos, end.cep]);
+  const frete = grupos.reduce((total, g) => total + (modoDe(g) === 'entrega' ? g.frete : 0), 0);
+  const total = subtotal + frete;
+  const atende = grupos.every((g) => modoDe(g) !== null);
+  const precisaEndereco = grupos.some((g) => modoDe(g) === 'entrega');
+  const enderecoCompleto = cepValido(end.cep) && [end.rua, end.numero, end.bairro].every((v) => v.trim());
+  const freteDefinido = atende && (!precisaEndereco || enderecoCompleto);
 
-  if (carregando || !grupos.length) return <div className="min-h-[50vh]" aria-busy="true" />;
+  if (!hidratado || carregando || !grupos.length) return <div className="min-h-[50vh]" aria-busy="true" />;
 
-  const etapa = rascunho.etapa;
+  const etapa = usuario ? rascunho.etapa : 'entrega';
   const irPara = (e: EtapaCheckout) => {
     atualizarCheckout({ etapa: e });
     window.scrollTo(0, 0);
   };
 
+  const podeAvancar = () => {
+    if (!useComprador.getState().usuario) {
+      document.getElementById('checkout-contato')?.focus();
+      avisar('Entre ou crie sua conta para continuar.');
+      return false;
+    }
+    if (!atende) {
+      avisar('Uma das lojas não atende este endereço.');
+      return false;
+    }
+    if (precisaEndereco && !enderecoCompleto) {
+      avisar('Preencha CEP, rua, número e bairro para a entrega.');
+      return false;
+    }
+    return true;
+  };
+
   const validarEntrega = () => {
-    if (grupos.some((g) => modoDe(g) === null)) return avisar('Uma das lojas não atende este endereço.');
-    const precisaEndereco = grupos.some((g) => modoDe(g) === 'entrega');
-    if (
-      precisaEndereco &&
-      (!cepValido(end.cep) || !end.rua.trim() || !end.numero.trim() || !end.bairro.trim())
-    )
-      return avisar('Preencha CEP, rua, número e bairro para a entrega.');
-    salvarEndereco({ ...end, cep: formatarCep(end.cep) });
+    if (!podeAvancar()) return;
+    if (precisaEndereco) salvarEndereco({ ...end, cep: formatarCep(end.cep) });
     irPara('pagamento');
   };
 
   const confirmar = async () => {
+    if (enviando || !podeAvancar()) return;
     setEnviando(true);
     const numero = String(10500 + useComprador.getState().pedidos.length + 1);
     const pedido: Pedido = {
       id: numero,
       criadoEm: new Date().toISOString(),
-      totalCentavos: totais.total,
+      totalCentavos: total,
       pagamento: rascunho.pagamento,
       pago: false,
       subpedidos: grupos.map((g, i) => ({
@@ -113,9 +130,14 @@ export function Checkout() {
         })),
       })),
     };
-    const criado = await api.checkout.criarPedido(tenant.slug, pedido, chaveIdempotencia);
-    registrarPedido(criado);
-    router.push(`/pedido/${criado.id}`);
+    try {
+      const criado = await api.checkout.criarPedido(tenant.slug, pedido, chaveIdempotencia);
+      registrarPedido(criado);
+      router.push(`/pedido/${criado.id}`);
+    } catch {
+      setEnviando(false);
+      avisar('Não foi possível confirmar o pedido. Tente novamente.');
+    }
   };
 
   const campo = (k: keyof Endereco, rotulo: string, extra: Record<string, string> = {}) => (
@@ -125,7 +147,10 @@ export function Checkout() {
         id={`e-${k}`}
         className="input"
         value={end[k]}
-        onChange={(e) => setEnd({ ...end, [k]: k === 'cep' ? e.target.value.slice(0, 9) : e.target.value })}
+        onChange={(e) => {
+          const valor = e.target.value;
+          setEnderecoDigitado((atual) => ({ ...atual, [k]: k === 'cep' ? valor.slice(0, 9) : valor }));
+        }}
         {...extra}
       />
     </div>
@@ -135,47 +160,46 @@ export function Checkout() {
 
   return (
     <>
-      <CabecalhoPagina
-        titulo="Finalizar compra"
-        acao={
-          <Link href="/sacola" className="text-[13px]">
-            Voltar à sacola
-          </Link>
-        }
-      />
-      <ol aria-label="Etapas da compra" className="mb-1 mt-4 flex list-none gap-1.5 p-0">
-        {ETAPAS.map(([e, rotulo], i) => (
-          <li
-            key={e}
-            aria-current={i === idx ? 'step' : undefined}
-            className={`flex flex-1 flex-col gap-1.5 text-xs font-semibold before:h-1 before:rounded-[4px] before:content-[''] ${
-              i < idx
-                ? 'text-marinho before:bg-verde'
-                : i === idx
-                  ? 'text-marinho before:bg-azul'
-                  : 'text-grafite-2 before:bg-neutro-400'
-            }`}
-          >
-            {i + 1}. {rotulo}
-          </li>
-        ))}
-      </ol>
-
-      <div className="mt-4 grid grid-cols-1 items-start gap-5 min-[960px]:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex flex-col gap-3.5">
+      <h1 className="pt-5 sm:pt-8 sm:text-[32px]">Finalizar compra</h1>
+      <div className="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
+        <ResumoCheckout
+          grupos={grupos}
+          subtotal={subtotal}
+          frete={freteDefinido ? frete : null}
+          atende={atende}
+        />
+        <div className="flex min-w-0 flex-col gap-5 lg:order-first">
+          <ol aria-label="Etapas da compra" className="m-0 flex list-none gap-2 p-0">
+            {ETAPAS.map(([e, rotulo], i) => (
+              <li
+                key={e}
+                aria-current={i === idx ? 'step' : undefined}
+                className={`flex flex-1 flex-col gap-1.5 text-xs font-semibold before:h-1 before:rounded-[4px] before:content-[''] ${
+                  i < idx
+                    ? 'text-marinho before:bg-verde'
+                    : i === idx
+                      ? 'text-marinho before:bg-azul'
+                      : 'text-grafite-2 before:bg-neutro-400'
+                }`}
+              >
+                {i + 1}. {rotulo}
+              </li>
+            ))}
+          </ol>
+          <ContatoCheckout usuario={usuario} />
           {etapa === 'entrega' && (
             <>
               {grupos.some((g) => !soDigital(g)) && (
                 <div className="card flex flex-col gap-3">
                   <h2>Endereço de entrega</h2>
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    {campo('cep', 'CEP', { inputMode: 'numeric', autoComplete: 'postal-code' })}
-                    {campo('bairro', 'Bairro', { autoComplete: 'address-level3' })}
-                    {campo('rua', 'Rua', { autoComplete: 'address-line1' })}
-                    <div className="grid grid-cols-2 gap-3.5">
-                      {campo('numero', 'Número')}
-                      {campo('complemento', 'Complemento', { autoComplete: 'address-line2' })}
+                  <div className="grid gap-3.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                    <div className="sm:col-span-2">
+                      {campo('cep', 'CEP', { inputMode: 'numeric', autoComplete: 'postal-code' })}
                     </div>
+                    {campo('rua', 'Rua', { autoComplete: 'address-line1' })}
+                    {campo('numero', 'Número')}
+                    {campo('complemento', 'Complemento (opcional)', { autoComplete: 'address-line2' })}
+                    {campo('bairro', 'Bairro', { autoComplete: 'address-level3' })}
                   </div>
                   <span className="dica">
                     Cidade: {tenant.nome}/{tenant.uf}. Ao trocar o CEP, revalidamos se cada loja entrega ou
@@ -301,7 +325,7 @@ export function Checkout() {
                     </span>
                   </span>
                 </label>
-                {rascunho.pagamento === 'cartao' && <CamposCartao total={totais.total} />}
+                {rascunho.pagamento === 'cartao' && <CamposCartao total={total} />}
               </fieldset>
               <div className="card flex flex-col gap-3">
                 <h2>Nota fiscal</h2>
@@ -312,7 +336,7 @@ export function Checkout() {
                     className="input"
                     inputMode="numeric"
                     value={cpfNota}
-                    onChange={(e) => setCpfNota(e.target.value)}
+                    onChange={(e) => setCpfDigitado(e.target.value)}
                   />
                 </div>
                 <span className="dica">Cada loja emite a nota da sua parte da compra.</span>
@@ -415,31 +439,12 @@ export function Checkout() {
                   onClick={confirmar}
                 >
                   <Icone nome="lock" tamanho="sm" />
-                  Confirmar e pagar {reais(totais.total)}
+                  Confirmar e pagar {reais(total)}
                 </button>
               </div>
             </>
           )}
         </div>
-
-        <aside className="card flex flex-col gap-2.5 min-[960px]:sticky min-[960px]:top-[140px]">
-          <h2>Resumo</h2>
-          <div className="linha-resumo">
-            <span>Produtos</span>
-            <span>{reais(subtotal)}</span>
-          </div>
-          <div className="linha-resumo">
-            <span>Fretes</span>
-            <span>{totais.frete ? reais(totais.frete) : 'Grátis'}</span>
-          </div>
-          <div className="total-resumo">
-            <span>Total</span>
-            <span>{reais(totais.total)}</span>
-          </div>
-          <span className="text-xs text-grafite-2">
-            Valores, estoque e cobertura são conferidos de novo pelo servidor ao confirmar.
-          </span>
-        </aside>
       </div>
     </>
   );
@@ -451,32 +456,37 @@ export function Checkout() {
  * Aqui não são guardados em lugar nenhum.
  */
 function CamposCartao({ total }: { total: number }) {
-  const tenant = useTenant();
   return (
     <div className="flex flex-col gap-3 pt-1">
+      <div className="banner-info bg-azul-nevoa text-azul-escuro">
+        <Icone nome="lock" />
+        <span className="text-[13px]">
+          Pagamento de demonstração. Use dados fictícios. Número e CVV não são enviados nem salvos.
+        </span>
+      </div>
       <div className="campo">
         <label htmlFor="c-num">Número do cartão</label>
         <input
           id="c-num"
           className="input"
           inputMode="numeric"
-          autoComplete="cc-number"
+          autoComplete="off"
           placeholder="0000 0000 0000 0000"
         />
       </div>
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div className="campo">
           <label htmlFor="c-nome">Nome impresso</label>
-          <input id="c-nome" className="input" autoComplete="cc-name" />
+          <input id="c-nome" className="input" autoComplete="off" />
         </div>
         <div className="grid grid-cols-2 gap-3.5">
           <div className="campo">
             <label htmlFor="c-val">Validade</label>
-            <input id="c-val" className="input" autoComplete="cc-exp" placeholder="MM/AA" />
+            <input id="c-val" className="input" autoComplete="off" placeholder="MM/AA" />
           </div>
           <div className="campo">
             <label htmlFor="c-cvv">CVV</label>
-            <input id="c-cvv" className="input" autoComplete="cc-csc" inputMode="numeric" />
+            <input id="c-cvv" className="input" autoComplete="off" inputMode="numeric" />
           </div>
         </div>
       </div>
@@ -489,13 +499,6 @@ function CamposCartao({ total }: { total: number }) {
             </option>
           ))}
         </select>
-      </div>
-      <div className="banner-info bg-azul-nevoa text-azul-escuro">
-        <Icone nome="lock" />
-        <span className="text-[13px]">
-          Os dados do cartão vão direto para o provedor de pagamento (tokenização). O {tenant.marca} não
-          armazena número nem CVV.
-        </span>
       </div>
     </div>
   );

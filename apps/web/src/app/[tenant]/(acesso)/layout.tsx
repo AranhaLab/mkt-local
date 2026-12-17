@@ -23,8 +23,8 @@ export default async function AcessoLayout({
   return (
     <TenantProvider tenant={tenant}>
       <Hidratar />
+      <BannerCookies emFluxo />
       {children}
-      <BannerCookies />
       <Aviso />
     </TenantProvider>
   );

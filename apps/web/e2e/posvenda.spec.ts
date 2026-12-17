@@ -8,7 +8,8 @@ async function comprarEbook(page: Page, cep = '87200000') {
   await expect(page.getByText('Entrega digital · sem frete')).toBeVisible();
   await page.getByRole('button', { name: 'Comprar agora' }).click();
   await page.getByRole('link', { name: 'Continuar a compra' }).click();
-  await page.getByRole('link', { name: 'Criar conta grátis' }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByRole('heading', { name: 'Contato', exact: true })).toBeVisible();
   await page.getByLabel('Nome completo').fill('Pessoa Teste');
   await page.getByLabel('CPF').fill('529.982.247-25');
   await page.getByLabel('Celular (WhatsApp)').fill('(44) 99999-0000');

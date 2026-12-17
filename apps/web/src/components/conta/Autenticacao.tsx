@@ -25,8 +25,10 @@ function CaixaAuth({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-4">{children}</div>;
 }
 
+type AcessoCompradorProps = { next: string | null; embutido?: boolean };
+
 /** Protótipo: vEntrar. */
-export function Entrar({ next }: { next: string | null }) {
+export function Entrar({ next, embutido = false }: AcessoCompradorProps) {
   const tenant = useTenant();
   const router = useRouter();
   const { entrar, avisar } = useComprador.getState();
@@ -38,23 +40,25 @@ export function Entrar({ next }: { next: string | null }) {
     const atual = useComprador.getState().usuario;
     entrar(atual ?? (await api.auth.entrar(tenant.slug, email)));
     avisar('Bem-vindo!');
-    router.push(destino(next));
+    if (!embutido) router.push(destino(next));
   };
 
   return (
     <CaixaAuth>
-      <div className="flex flex-col gap-1">
-        <h1>
-          <TextoFormularioAcesso campo="titulo">Entrar</TextoFormularioAcesso>
-        </h1>
-        <span className="text-[13px] text-grafite-2">
-          <TextoFormularioAcesso campo="apoio">
-            {destino(next) === '/checkout'
-              ? 'Falta pouco: entre para fechar a compra. Sua sacola continua aqui.'
-              : 'Acompanhe pedidos, endereços e favoritos. Depois você volta para onde estava.'}
-          </TextoFormularioAcesso>
-        </span>
-      </div>
+      {!embutido && (
+        <div className="flex flex-col gap-1">
+          <h1>
+            <TextoFormularioAcesso campo="titulo">Entrar</TextoFormularioAcesso>
+          </h1>
+          <span className="text-[13px] text-grafite-2">
+            <TextoFormularioAcesso campo="apoio">
+              {destino(next) === '/checkout'
+                ? 'Falta pouco: entre para fechar a compra. Sua sacola continua aqui.'
+                : 'Acompanhe pedidos, endereços e favoritos. Depois você volta para onde estava.'}
+            </TextoFormularioAcesso>
+          </span>
+        </div>
+      )}
       <form method="post" className="flex flex-col gap-3" onSubmit={enviar}>
         <div className="campo">
           <label htmlFor="l-email">E-mail</label>
@@ -82,14 +86,18 @@ export function Entrar({ next }: { next: string | null }) {
           Entrar
         </button>
       </form>
-      <div className="flex items-center gap-2.5">
-        <span className="h-px flex-1 bg-borda" />
-        <span className="text-xs text-grafite-2">ou</span>
-        <span className="h-px flex-1 bg-borda" />
-      </div>
-      <Link href={comNext('/cadastro', next)} className="btn btn-ghost btn-lg">
-        Criar conta grátis
-      </Link>
+      {!embutido && (
+        <>
+          <div className="flex items-center gap-2.5">
+            <span className="h-px flex-1 bg-borda" />
+            <span className="text-xs text-grafite-2">ou</span>
+            <span className="h-px flex-1 bg-borda" />
+          </div>
+          <Link href={comNext('/cadastro', next)} className="btn btn-ghost btn-lg">
+            Criar conta grátis
+          </Link>
+        </>
+      )}
     </CaixaAuth>
   );
 }
@@ -99,7 +107,7 @@ export function Entrar({ next }: { next: string | null }) {
  * Checkboxes NÃO pré-marcados e separados: termos (obrigatório), idade (obrigatório),
  * marketing (opcional). O back-end grava o consentimento com data/hora, versão e IP (CLAUDE.md §6).
  */
-export function Cadastro({ next }: { next: string | null }) {
+export function Cadastro({ next, embutido = false }: AcessoCompradorProps) {
   const tenant = useTenant();
   const router = useRouter();
   const [erros, setErros] = useState<string[]>([]);
@@ -136,22 +144,32 @@ export function Cadastro({ next }: { next: string | null }) {
     const { entrar, avisar } = useComprador.getState();
     entrar(usuario);
     avisar('Conta criada.');
-    router.push(destino(next));
+    if (!embutido) router.push(destino(next));
   };
+
+  const campoEmail = (
+    <div className="campo">
+      <label htmlFor="c-email">E-mail</label>
+      <input id="c-email" name="email" type="email" autoComplete="email" required className="input" />
+    </div>
+  );
 
   return (
     <CaixaAuth>
-      <div className="flex flex-col gap-1">
-        <h1>
-          <TextoFormularioAcesso campo="titulo">Criar conta</TextoFormularioAcesso>
-        </h1>
-        <span className="text-[13px] text-grafite-2">
-          <TextoFormularioAcesso campo="apoio">
-            Só pedimos o necessário para entregar e emitir a nota fiscal.
-          </TextoFormularioAcesso>
-        </span>
-      </div>
+      {!embutido && (
+        <div className="flex flex-col gap-1">
+          <h1>
+            <TextoFormularioAcesso campo="titulo">Criar conta</TextoFormularioAcesso>
+          </h1>
+          <span className="text-[13px] text-grafite-2">
+            <TextoFormularioAcesso campo="apoio">
+              Só pedimos o necessário para entregar e emitir a nota fiscal.
+            </TextoFormularioAcesso>
+          </span>
+        </div>
+      )}
       <form method="post" className="flex flex-col gap-3" onSubmit={enviar} noValidate>
+        {embutido && campoEmail}
         <div className="campo">
           <label htmlFor="c-nome">Nome completo</label>
           <input id="c-nome" name="nome" autoComplete="name" required className="input" />
@@ -187,10 +205,7 @@ export function Cadastro({ next }: { next: string | null }) {
             </span>
           </div>
         </div>
-        <div className="campo">
-          <label htmlFor="c-email">E-mail</label>
-          <input id="c-email" name="email" type="email" autoComplete="email" required className="input" />
-        </div>
+        {!embutido && campoEmail}
         <div className="campo">
           <label htmlFor="c-senha">Senha</label>
           <input
@@ -251,12 +266,14 @@ export function Cadastro({ next }: { next: string | null }) {
           Criar conta{destino(next) === '/checkout' ? ' e continuar' : ''}
         </button>
       </form>
-      <span className="text-center text-[13px] text-grafite-2">
-        Já tem conta?{' '}
-        <Link href={comNext('/entrar', next)} className="underline">
-          Entrar
-        </Link>
-      </span>
+      {!embutido && (
+        <span className="text-center text-[13px] text-grafite-2">
+          Já tem conta?{' '}
+          <Link href={comNext('/entrar', next)} className="underline">
+            Entrar
+          </Link>
+        </span>
+      )}
     </CaixaAuth>
   );
 }

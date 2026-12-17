@@ -81,7 +81,7 @@ Valores da identidade **Cianorte Tem** (guardada para o lançamento; é também 
 - Selos: **Loja oficial** (registro de marca + cartão CNPJ + contrato social, sem volume mínimo) e **Indicada** (≥ 100 pedidos em um dia; mantém com média diária ≥ 100 nos últimos 6 meses, revisão semestral). **[DECIDIDO no PRD]**
 
 ### 5.4 Sacola e checkout (PRD-06)
-- O visitante monta a sacola sem conta. **A sacola é mantida ao entrar ou criar conta.** Fechar a compra exige login.
+- O visitante monta a sacola e pode abrir o checkout sem conta. **O login e o cadastro acontecem no checkout**, com a sacola mantida. A identificação é obrigatória para avançar ao pagamento.
 - Sacola **multiloja**, agrupada por loja. Frete por loja. Cada loja escolhe entrega ou retirada separadamente.
 - Checkout em 3 etapas: **Entrega → Pagamento → Revisão**.
 - A compra gera **pedido principal + subpedidos por estabelecimento** (ex.: 10501-A, 10501-B).
@@ -339,7 +339,7 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 - **[PROPOSTA]** Vaga L1 no celular aparece depois do 6º produto e some no desktop (≥ 1000 px), onde já está na coluna lateral. No protótipo ela aparecia nos dois lugares no desktop; segui a regra da seção 9.1.
 
 ### 13.6.1 Comprador: conta, checkout e pedido (etapa 4)
-- **Proteção de telas:** conta, checkout e pedido exigem login (`ExigeLogin`). Quem chega sem login vai para "Entrar" (com `?next=checkout` vindo do checkout); quem sai da conta vai para o início. Na versão real a proteção é a sessão validada no servidor; isto só evita a tela vazia.
+- **Proteção de telas:** conta e pedido exigem login (`ExigeLogin`). Quem chega sem login vai para "Entrar". O checkout mostra o resumo ao visitante e exige identificação no próprio formulário antes de avançar ao pagamento (§13.26). Na versão real a proteção é a sessão validada no servidor.
 - **[DECIDIDO 19/11/2026] Volta para a tela de origem:** depois de entrar ou criar conta, a pessoa volta para a tela de onde saiu (`?next=`); sem origem, vai para o início. `destinoSeguro` (`lib/regras/redirecionamento.ts`) só aceita caminhos deste site: recusa `//`, `https://`, ``, caracteres de controle e o próprio login (evita redirecionamento aberto). `?next=checkout` continua aceito.
 - **Formulários de login e cadastro usam `method="post"`**: se o JavaScript não carregar, senha e CPF nunca vão para a URL. A busca do cabeçalho funciona sem JavaScript (`action="/busca"`).
 - **[PROPOSTA] Validações do cadastro no front** (o back-end repete): nome e sobrenome, CPF com dígito verificador, celular com DDD, e-mail, senha com 8+ caracteres e letras e números (o protótipo só checava o tamanho, mas o texto de ajuda já pedia letras e números). Termos e idade obrigatórios; marketing opcional; nenhum pré-marcado. Versão dos termos enviada no cadastro: `VERSAO_TERMOS` em `lib/regras/cadastro.ts`.
@@ -642,6 +642,7 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 - **Cuidado com o Prettier:** vários arquivos não estão formatados e usam fim de linha CRLF. Rodar `prettier --write` numa pasta inteira reformata arquivos que você não alterou; formate só os arquivos editados.
 - **Builds e testes:** `npm run demo -- <porta>` para apresentar (build em `.next-demo-<porta>`); Playwright usa `.next-e2e`. O build às vezes inclui as pastas `.next-*` no `tsconfig.json`; não comitar essa alteração.
 - **Teste intermitente conhecido:** em `e2e/configuracao-acesso-atributos.spec.ts`, "atributos e variações aprovados viram filtros da categoria" às vezes falha no celular (o clique em "Editar" do produto não abre o editor). Passa ao rodar de novo; a causa não foi investigada. O mesmo sintoma apareceu em 16/12/2026 em `e2e/editor.spec.ts` ("preço vale na hora…", desktop): o clique em "Editar" não abriu o editor e passou ao rodar de novo. Provável causa comum: clique antes da hidratação da lista de produtos do painel.
+- Em 17/12/2026, na execução paralela, o teste do carrossel no celular tentou selecionar o segundo anúncio quando ele já estava ativo. Os testes de vitrines nas duas larguras e de publicação em Classificados no desktop excederam o tempo. Os quatro passaram na repetição com um worker.
 
 ### 13.20 Marca genérica MKT Local para apresentações (27/11/2026)
 - **[DECIDIDO pelo PO]** Para apresentar a investidores, sócios e clientes sem o nome da cidade, o sistema se chama **MKT Local** (MKT = marketplace). Mudam só o nome do sistema, o logo e as cores; produtos, lojas, fotos, categorias, anúncios e textos que citam Cianorte continuam iguais.
@@ -728,6 +729,14 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 - Foram feitas em worktrees separados (`AranhaProjects/mkt-local-trabalho` e `AranhaProjects/mkt-local-perto`, com `apps/web/node_modules` como junção para o da pasta principal), porque a pasta principal tinha uma alteração não comitada de outra pessoa (`suavizarTopo` no `HeroAnuncios`), que não foi tocada. Depois do merge, os worktrees podem ser removidos com `git worktree remove`.
 - Validação na entrega: lint e typecheck sem erros, Vitest todo verde, Playwright de Classificados, Perto de mim e acessibilidade verde em 390 e 1440 px, conferência visual nas duas larguras sem rolagem lateral. Na suíte completa em paralelo, testes do editor de produto, estoque e admin falharam por lentidão da máquina e passaram ao rodar de novo com `--workers=2` (ver o intermitente conhecido em §13.19).
 - **Próximos passos sugeridos:** confirmar com o PO os valores de CL1/CL2 e da tabela de vagas; escolher o provedor pago de rotas (Google Routes ou Mapbox) para produção; levar anúncios, bairros e pontos para a API quando o back-end existir.
+
+### 13.26 Checkout com conta no próprio fluxo e ajustes de navegação (17/12/2026)
+
+- O checkout tem cabeçalho simplificado. O resumo exibe miniaturas, quantidades, subtotal, frete e total. No desktop ele acompanha a compra ao lado do formulário e no celular fica acima das etapas.
+- O bloco Contato reutiliza os formulários de login e cadastro. A identificação mantém a sacola e os campos de endereço já preenchidos na tela. O frete continua calculado por loja e a revisão das condições continua antes da confirmação.
+- No celular, o aviso de cookies fica no fluxo das telas de acesso e do checkout para manter os botões dos formulários clicáveis.
+- Em Classificados, Mínimo e Máximo aparecem logo abaixo de Serviços e Produtos. No desktop, a sombra das curvas da aba Marketplace é recortada para não invadir o degradê do banner.
+- Buscas recentes geram sugestões na home e na sacola com os cookies opcionais aceitos, inclusive para visitantes. O navegador guarda até 32 IDs de produtos por cidade, sem guardar o texto digitado. Produtos indisponíveis, já na sacola ou em pedidos pagos ficam fora das sugestões. Limpar as buscas ou revogar a permissão apaga os IDs salvos.
 
 ## 14. Infraestrutura **[DECIDIDO 18/11/2026]**
 
