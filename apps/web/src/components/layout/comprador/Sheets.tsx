@@ -199,7 +199,6 @@ function ModalCategorias({ categorias }: { categorias: Categoria[] }) {
 function SacolaLateral() {
   const { grupos, subtotal, carregando } = useSacolaDetalhada();
   const ultimo = useComprador((s) => s.ultimoAdicionado);
-  const usuario = useComprador((s) => s.usuario);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => ref.current?.focus(), []);
 
@@ -261,7 +260,11 @@ function SacolaLateral() {
             <span>Subtotal</span>
             <span>{reais(subtotal)}</span>
           </div>
-          <Link href={usuario ? '/checkout' : '/entrar?next=checkout'} className="btn btn-primary btn-lg">
+          <Link
+            href="/checkout"
+            className="btn btn-primary btn-lg"
+            onNavigate={() => useComprador.getState().fechar()}
+          >
             Fechar compra
           </Link>
           <Link href="/sacola" className="btn btn-ghost">

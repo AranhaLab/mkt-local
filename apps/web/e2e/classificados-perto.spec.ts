@@ -100,6 +100,11 @@ test('classificados: Serviços e Produtos com subcategorias, localização e as 
   await expect(page.locator('[data-anuncio="CL2"]')).toContainText('Patrocinado');
   await abrirFiltros(page);
   const menu = page.getByRole('navigation', { name: 'Categorias dos classificados' });
+  const produtos = await menu.getByRole('button', { name: /^Produtos/ }).boundingBox();
+  const faixa = menu.getByRole('group', { name: 'Valor (R$)' });
+  await expect(faixa.getByLabel('Mínimo')).toBeVisible();
+  await expect(faixa.getByLabel('Máximo')).toBeVisible();
+  expect((await faixa.boundingBox())?.y).toBeGreaterThanOrEqual(produtos!.y + produtos!.height);
   // Subcategorias aparecem ao abrir o grupo.
   await expect(menu.getByRole('button', { name: /Reformas e reparos/ })).toHaveCount(0);
   await menu.getByRole('button', { name: /^Serviços/ }).click();

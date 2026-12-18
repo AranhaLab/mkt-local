@@ -5,6 +5,7 @@ import { CartaoProduto } from '@/components/vitrine/CartaoProduto';
 import { FiltrosAtivos } from '@/components/vitrine/FiltrosAtivos';
 import { GradeProdutos } from '@/components/vitrine/GradeProdutos';
 import { PainelFiltros } from '@/components/vitrine/PainelFiltros';
+import { RegistrarPesquisa } from '@/components/vitrine/RegistrarPesquisa';
 import { lerLaterais } from '@/lib/filtros';
 import { api } from '@/lib/api';
 import { getTenant } from '@/lib/tenant';
@@ -41,6 +42,9 @@ export default async function Busca({ params, searchParams }: Props) {
 
   return (
     <>
+      {termo && itens.length > 0 && (
+        <RegistrarPesquisa tenant={slug} ids={itens.map(({ produto }) => produto.id)} />
+      )}
       <CabecalhoPagina
         titulo={termo ? `Resultados para “${termo}”` : 'Todos os produtos'}
         acao={<span className="text-[13px] text-grafite-2">{itens.length} produtos</span>}

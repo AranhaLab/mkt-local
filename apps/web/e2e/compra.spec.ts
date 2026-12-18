@@ -25,11 +25,13 @@ test.describe('Jornada de compra (CLAUDE.md §5)', () => {
     await expect(page.locator('main').getByText('Casa & Obra Noroeste')).toBeVisible();
     await expect(page.locator('main').getByText('Confecções Vale Azul')).toBeVisible();
 
-    // Fechar a compra exige conta; a sacola é mantida
+    // O visitante vê a sacola e cria a conta dentro do checkout.
     await page.getByRole('link', { name: 'Continuar a compra' }).click();
-    await expect(page).toHaveURL(/\/entrar\?next=checkout/);
-    await page.getByRole('link', { name: 'Criar conta grátis' }).click();
-    await expect(page).toHaveURL(/\/cadastro\?next=checkout/);
+    await expect(page).toHaveURL(/\/checkout$/);
+    await expect(page.getByRole('heading', { name: 'Finalizar compra', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Contato', exact: true })).toBeVisible();
+    await expect(page.locator('main')).toContainText('Torneira gourmet');
+    await expect(page.locator('main')).toContainText('Camisa social slim fit algodão');
 
     // LGPD: nenhum consentimento pré-marcado
     for (const caixa of await page.getByRole('checkbox').all()) await expect(caixa).not.toBeChecked();
@@ -44,7 +46,8 @@ test.describe('Jornada de compra (CLAUDE.md §5)', () => {
 
     // Checkout: Entrega → Pagamento → Revisão
     await expect(page).toHaveURL(/\/checkout$/);
-    await expect(page.getByRole('heading', { name: 'Finalizar compra' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Finalizar compra', level: 1 })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Criar conta e continuar' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Ir para o pagamento' }).click();
     await aviso(page, 'Preencha CEP, rua, número e bairro');
     await page.getByLabel('Bairro').fill('Zona 1');
@@ -66,6 +69,44 @@ test.describe('Jornada de compra (CLAUDE.md §5)', () => {
 
     await page.goto('/conta/pedidos');
     await expect(page.getByText('Pedido nº 10501')).toBeVisible();
+  });
+
+  test('comprador com conta entra no checkout e mantém sacola e endereço', async ({ page }) => {
+    await primeiraVisita(page);
+    await page.goto('/p/p6');
+    await page.getByRole('button', { name: 'Adicionar à sacola', exact: true }).click();
+    const sacolaLateral = page.getByRole('dialog', { name: 'Sacola' });
+    await sacolaLateral.getByRole('link', { name: 'Fechar compra' }).click();
+    await expect(page).toHaveURL(/\/checkout$/);
+    await expect(sacolaLateral).toBeHidden();
+
+    await page.getByLabel('Bairro').fill('Zona 1');
+    await page.getByLabel('Rua').fill('Rua já digitada');
+    await page.getByLabel('Número', { exact: true }).fill('125');
+
+    await page.getByRole('button', { name: 'Ir para o pagamento' }).click();
+    await aviso(page, 'Entre ou crie sua conta para continuar.');
+    await expect(page.getByRole('heading', { name: 'Como você quer pagar?' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Fazer login', exact: true }).click();
+    await expect(page.getByLabel('Nome completo')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Criar conta', exact: true }).click();
+    await expect(page.getByLabel('Nome completo')).toBeVisible();
+    await page.getByRole('button', { name: 'Fazer login', exact: true }).click();
+    await expect(page).toHaveURL(/\/checkout$/);
+
+    const main = page.getByRole('main');
+    await main.getByRole('textbox', { name: 'E-mail', exact: true }).fill('comprador@exemplo.com');
+    await main.getByLabel('Senha', { exact: true }).fill('Demo12345');
+    await main.getByRole('button', { name: 'Entrar', exact: true }).click();
+
+    await expect(main.getByRole('button', { name: 'Entrar', exact: true })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/checkout$/);
+    await expect(main).toContainText('Torneira gourmet');
+    await expect(page.getByLabel('Bairro')).toHaveValue('Zona 1');
+    await expect(page.getByLabel('Rua')).toHaveValue('Rua já digitada');
+    await expect(page.getByLabel('Número', { exact: true })).toHaveValue('125');
+    await page.getByRole('button', { name: 'Ir para o pagamento' }).click();
+    await expect(page.getByRole('heading', { name: 'Como você quer pagar?' })).toBeVisible();
   });
 
   test('CEP fora da área bloqueia a compra, inclusive por acesso direto', async ({ page }) => {

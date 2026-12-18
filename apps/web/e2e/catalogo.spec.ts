@@ -18,7 +18,7 @@ test.beforeEach(async ({ context }) => {
 test('mega menu leva à subcategoria (desktop)', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mega menu é do desktop; no celular há o modal de categorias');
   await page.goto('/');
-  await page.getByRole('button', { name: 'Categorias' }).click();
+  await page.getByRole('button', { name: 'Categorias', exact: true }).click();
   const mega = page.getByRole('region', { name: 'Todas as categorias' });
   await expect(mega).toBeVisible();
   await mega.getByRole('link', { name: 'Moda e vestuário', exact: true }).hover();

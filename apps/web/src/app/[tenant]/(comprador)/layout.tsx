@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Aviso } from '@/components/layout/comprador/Aviso';
-import { BannerCookies } from '@/components/layout/comprador/BannerCookies';
 import { Cabecalho } from '@/components/layout/comprador/Cabecalho';
 import { Hidratar } from '@/components/layout/comprador/Hidratar';
+import { MolduraComprador } from '@/components/layout/comprador/MolduraComprador';
 import { Rodape } from '@/components/layout/comprador/Rodape';
 import { Sheets } from '@/components/layout/comprador/Sheets';
 import { TenantProvider } from '@/components/providers/TenantProvider';
@@ -30,13 +30,12 @@ export default async function CompradorLayout({
   return (
     <TenantProvider tenant={tenant}>
       <Hidratar />
-      <Cabecalho tenant={tenant} categorias={categorias} letreiro={letreiro} />
-      {/* overflow-x-clip: o banner da home vai de ponta a ponta sem criar rolagem lateral */}
-      <main className="overflow-x-clip pb-bottom-nav lg:pb-0">
-        <div className="mx-auto w-full max-w-container px-4">{children}</div>
-      </main>
-      <Rodape tenant={tenant} />
-      <BannerCookies />
+      <MolduraComprador
+        cabecalho={<Cabecalho tenant={tenant} categorias={categorias} letreiro={letreiro} />}
+        rodape={<Rodape tenant={tenant} />}
+      >
+        {children}
+      </MolduraComprador>
       <Sheets categorias={categorias} />
       <Aviso />
     </TenantProvider>
