@@ -1,33 +1,115 @@
-# Cianorte Tem — contexto do projeto e regras de negócio
+# MKT Local / Cianorte Tem — visão completa da plataforma e regras de negócio
 
-Fonte única de verdade para quem desenvolve (pessoa ou IA). Atualize este arquivo sempre que uma regra mudar. Quando houver conflito, a ordem de prioridade é: **decisão registrada do PO > este arquivo > PRD "Tem Logo Ali" v0.2 > protótipo**.
+Fonte única de verdade para quem desenvolve, testa ou decide (pessoa ou IA). Atualize este arquivo sempre que uma regra mudar. Quando houver conflito, a ordem de prioridade é: **decisão registrada do PO > este arquivo > PRD "Tem Logo Ali" v0.2 > protótipo**.
 
-Legenda: **[DECIDIDO]** regra confirmada · **[PROPOSTA]** usada no protótipo, precisa de aprovação · **[PENDENTE]** sem definição (ver seção 12).
+Legenda: **[DECIDIDO]** regra confirmada · **[PROPOSTA]** usada na demonstração, precisa de aprovação · **[PENDENTE]** sem definição (ver seção 12).
+
+**Como ler**
+
+| Quero saber | Seção |
+| --- | --- |
+| O que é a plataforma, áreas, o que já funciona e o que é simulado | 1 |
+| Como cada cidade tem a sua marca | 2 e 3 |
+| Quem acessa o quê | 4 |
+| Comprar, pagar, acompanhar, avaliar, conversar | 5.1 a 5.8 |
+| Classificados (pessoa para pessoa) | 5.9 |
+| Perto de mim (mapa e rota) | 5.10 |
+| LGPD e direitos do consumidor | 6 |
+| Painel do lojista | 7.1 a 7.10 |
+| Administração da plataforma | 7.11 |
+| Estoque e API aberta | 8 |
+| Publicidade: vagas, preços, lances, arte | 9 |
+| Dados, API e pendências | 10, 11 e 12 |
+| Implementação, histórico de decisões e armadilhas técnicas | 13 |
+| Infraestrutura, segurança, origem de regras, agentes | 14 a 17 |
+
+As seções 1 a 12 descrevem a **regra vigente**. A seção 13 guarda o detalhe de implementação e o histórico em ordem de data; se um trecho antigo de lá divergir das seções 1 a 12, valem as seções 1 a 12. A numeração é citada no código, nos testes e nas skills: não renumere.
 
 ---
 
 ## 1. Visão
 
 - Marketplace **regional e white label**. Primeira cidade: **Cianorte Tem** (Cianorte/PR). Depois: Maringá Tem, Campo Mourão Tem, Curitiba Tem etc. **[DECIDIDO]**
+- Para apresentações a investidores, sócios e clientes, o sistema se chama **MKT Local**; a marca Cianorte Tem fica guardada para o lançamento (§2 e §13.20). **[DECIDIDO]**
 - Público: comércio geral da cidade (moda, construção, cama/mesa/banho, móveis, mercado, eletrônicos etc.), não só vestuário. **[DECIDIDO]**
 - Parceria com associações comerciais locais (em Cianorte: ACIC) para adesão e divulgação. **[DECIDIDO]** Condições comerciais **[PENDENTE]**.
 - Referência de experiência: Mercado Livre (navegação, vitrines, anúncios entre seções), mas com identidade da cidade, menos poluição visual e foco em "loja do vizinho".
 - O PRD "Tem Logo Ali" (Escadio, v0.2) é insumo: o nome do produto passa a ser `<Cidade> Tem`.
 
+### 1.1 As áreas da plataforma
+
+| Área | Para quem | O que faz | Rota |
+| --- | --- | --- | --- |
+| **Marketplace** | Comprador | Compra de produtos das lojas da cidade, com entrega ou retirada | `/` |
+| **Classificados** | Qualquer pessoa | Anúncio gratuito de produto ou serviço; negociação direta pelo WhatsApp | `/classificados` |
+| **Perto de mim** | Qualquer pessoa | Mapa de comércio e serviços da cidade, com distância e rota | `/perto` |
+| **Conta** | Comprador | Pedidos, downloads, conversas, anúncios, endereços, favoritos, privacidade | `/conta` |
+| **Painel do lojista** | Loja e equipe | Produtos, estoque, pedidos, anúncios pagos, financeiro, loja | `/painel` |
+| **Administração** | Operadora da plataforma | Aprovações, moderação, categorias, regras, auditoria | `/admin` |
+
+Quem vende onde:
+- **Marketplace:** só estabelecimento com CNPJ aprovado.
+- **Classificados:** pessoas comuns, sem CNPJ. A plataforma não intermedeia pagamento nem entrega.
+- **Perto de mim:** é diretório, não vende. Mostra unidades de lojas aprovadas e visíveis com o ponto marcado no mapa.
+
+### 1.2 Como a plataforma ganha dinheiro
+
+| Fonte | Regra | Situação |
+| --- | --- | --- |
+| Comissão sobre vendas | Percentual uniforme, só sobre produtos (nunca sobre o frete) | Percentual **[PENDENTE: PO-03]**; 10% ilustrativo |
+| Publicidade | 9 vagas pagas por período (§9) | Valores **[PROPOSTA]** |
+| Classificados | Publicar é grátis; a receita vem das faixas CL1 e CL2 | Valores **[PROPOSTA]** |
+| Banner das telas de acesso | Pode ser patrocinado, com identificação do anunciante | Sem contratação nem cobrança ainda **[PENDENTE]** |
+
+A taxa do provedor de pagamento (2% ilustrativos) não é receita da plataforma: é custo descontado da loja.
+
+### 1.3 O que existe hoje e o que é simulado
+
+O repositório é uma **demonstração de front-end**. Não há back-end, banco, pagamento nem integração reais.
+
+| Assunto | Hoje | Na versão real |
+| --- | --- | --- |
+| Catálogo, lojas e preços | Dados fictícios em `src/mocks`: 11 categorias, 8 lojas e 74 produtos em Cianorte; Maringá sem lojas | API e banco por cidade |
+| Sacola, pedidos, painel, admin, conversas, classificados | Salvos no navegador (`localStorage`); outro aparelho não vê | Servidor |
+| Login do comprador e do lojista | Qualquer e-mail válido entra; a administração abre sem login | Sessão em cookie `httpOnly` e papel conferido no servidor |
+| Pagamento | Botões "Simular pagamento" e "Simular aprovação" (só em modo demo) | Provedor com split e webhook |
+| Distância do frete | Fixa em 3,4 km na vitrine; calculada a partir do CEP no trajeto de teste do painel | Rota real pelas ruas |
+| API de estoque, webhooks e chave | Só apresentação, com exemplos | Serviço real (§8) |
+| Rota no mapa | Serviço público de demonstração (OSRM) | Provedor contratado, chamado pelo back-end |
+| E-mail, WhatsApp e notificações | Não são enviados | **[PENDENTE: PO-09]** |
+| Seguir loja, convidar equipe, exportar ou excluir dados | Só mostram confirmação na tela | Serviço real |
+
+Decisões do painel e do admin que **ainda não chegam à vitrine do comprador**: suspensão e selo de outras lojas (a suspensão já vale no Perto de mim), raio máximo e horário de corte da logística, pausa manual de estoque e compra de produto criado no painel.
+
+### 1.4 Glossário
+
+| Termo | Significado |
+| --- | --- |
+| Tenant | Uma cidade, com marca, domínio, lojas e dados próprios |
+| Empresa / Unidade | A pessoa jurídica / cada endereço (matriz ou filial) que vende |
+| Pedido / Subpedido | A compra inteira / a parte de cada loja (`10501-A`, `10501-B`) |
+| Reserva de segurança | Unidades guardadas para o balcão, fora da venda online |
+| Vaga | Espaço publicitário com posição, formato e preço definidos |
+| Campanha / Criativo | A contratação de uma vaga / a peça exibida nela |
+| Loja oficial / Indicada | Selo por documentação / selo automático por volume de pedidos |
+| Operadora | Empresa que administra a plataforma na cidade |
+
 ## 2. White label (multi-cidade)
 
-- **Categorias na demonstração:** Admin › Categorias permite criar, editar e excluir categorias e subcategorias. As alterações ficam no navegador, separadas por cidade, e aparecem no catálogo e no editor de produtos do mesmo navegador. Os identificadores existentes permanecem ao alterar o nome. A exclusão de itens vinculados a produtos ou lojas exige reclassificação prévia. Na versão real, o cadastro, a integridade das referências e a publicação devem ser gerenciados pela API e pelo banco.
-
-- Cada cidade é um **tenant** com: `slug`, `nome`, `marca`, `uf`, `cepPadrao`, `acento` (cor da etiqueta "Tem"), `associacao`, `slogan`, `cepsAtendidos` e domínio/subdomínio.
+- Cada cidade é um **tenant** com: `slug`, `nome`, `marca`, `logo`, `paleta`, `uf`, `cepPadrao`, `acento` (cor da etiqueta), `associacao`, `slogan`, `cepsAtendidos`, `dominios`, fundo das telas de acesso, dados da operadora (razão social, CNPJ, endereço) e encarregado de dados (DPO).
 - Iguais em todas as cidades: layout, tipografia, verde de "loja local", pesponto e o formato da etiqueta.
-- Muda por cidade: nome, cor do acento (tirada da bandeira da cidade), associação parceira, textos institucionais e base de CEPs.
-- **[DECIDIDO pelo PO 27/11/2026] Identidade visual por cidade:** nome do sistema, logo (texto + etiqueta) e paleta (marinho, azul de ação, fundos, bordas e neutros) vêm de uma identidade (`src/mocks/identidades.ts`). Hoje Cianorte se apresenta como **MKT Local**, marca genérica para investidores e sócios; a identidade **Cianorte Tem** aprovada pela cidade fica guardada para o lançamento (§13.20).
-- No front atual, essa configuração vem de `src/mocks/tenants.ts`, passa por `getTenant()` e pelo `TenantProvider`; o middleware resolve a cidade pelo domínio. No back-end, ela deve vir de `GET /v1/tenant` resolvido pelo domínio. `window.CITY` pertencia ao protótipo antigo.
-- Lojas, produtos, pedidos e anúncios sempre pertencem a um tenant. Nenhuma consulta cruza tenants.
+- Muda por cidade: nome, cor do acento (tirada da bandeira da cidade), paleta, associação parceira, textos institucionais e base de CEPs.
+- **[DECIDIDO pelo PO 27/11/2026] Identidade visual por cidade:** nome do sistema, logo (texto + etiqueta) e paleta vêm de uma identidade (`src/mocks/identidades.ts`). Hoje Cianorte se apresenta como **MKT Local**; a identidade **Cianorte Tem** aprovada pela cidade fica guardada para o lançamento (§13.20).
+- **A cidade é definida pelo domínio:** domínio exato cadastrado → subdomínio → cidade padrão (`DEFAULT_TENANT`). Ver §13.4.
+- **Isolamento:** lojas, produtos, pedidos, conversas, classificados e anúncios pertencem a um tenant. Nenhuma consulta cruza tenants. Produto ou loja de outra cidade responde 404.
+- As categorias do marketplace nascem iguais em todas as cidades e podem ser ajustadas por cidade em Admin › Categorias (§7.11).
+- No back-end, a configuração vem de `GET /v1/tenant`, resolvida pelo domínio.
+- **Cidades cadastradas:** Cianorte (CEPs 87200 a 87209, associação ACIC) e Maringá (87000 a 87009, dados provisórios e sem lojas, só para provar o white label).
+- **[PENDENTE]** A seção "Direto das confecções · Capital do Vestuário" da home é identidade de Cianorte e está fixa no código; outra cidade precisa do próprio destaque.
 
 ## 3. Identidade visual (tokens)
 
-Valores da identidade **Cianorte Tem** (guardada para o lançamento; é também a paleta padrão do CSS). A identidade em uso hoje, **MKT Local**, está na §13.20.
+Valores da identidade **Cianorte Tem** (guardada para o lançamento; é também a paleta padrão do CSS). A identidade em uso hoje, **MKT Local** (chumbo, cinza e vermelho), está na §13.20.
 
 | Token | Hex | Uso |
 | --- | --- | --- |
@@ -43,80 +125,175 @@ Valores da identidade **Cianorte Tem** (guardada para o lançamento; é também 
 - A cultura de "capital do vestuário" entra pela **forma**: o "Tem" é uma etiqueta de roupa, e o **pesponto tracejado** (`.stitch`) marca cartões, anúncios e destaques.
 - **Não usar** o escudo nem o leão do Cianorte FC (marca do clube). Usar as cores é livre.
 - Mídia de produto: **moda 4:5**, demais categorias **1:1**, vídeo **9:16**. A galeria tem ordem configurável. **[DECIDIDO no PRD]**
+- Acessibilidade é regra: contraste 4,5:1, alvo de toque de 44 px, navegação por teclado, respeito a "reduzir movimento" e nenhuma página com rolagem lateral de 320 a 1920 px (§13.5 e §13.14).
 
 ## 4. Perfis e acesso
 
 | Perfil | Acessa |
 | --- | --- |
-| Visitante | Toda a vitrine, busca, produto, lojas e sacola. **Não precisa de login para navegar.** |
-| Comprador | Tudo do visitante + checkout, pedidos, endereços, favoritos, privacidade |
-| Lojista (responsável) | Painel da própria empresa e unidades: produtos, estoque, pedidos, anúncios, cadastro |
-| Equipe do lojista | Mesmo painel com permissões por papel **[PENDENTE: matriz]** |
-| Admin do marketplace | Aprovação de lojas, moderação de produtos e anúncios, financeiro, auditoria |
-| Associação parceira | Relatórios de adesão dos associados **[PROPOSTA]** |
+| Visitante | Toda a vitrine, busca, produto, lojas, sacola, Classificados e Perto de mim. **Não precisa de login para navegar** nem para abrir o checkout |
+| Comprador | Tudo do visitante + concluir compra, pedidos, downloads, conversas, avaliações, endereços, favoritos, privacidade |
+| Anunciante de classificado | É o comprador com conta. **Não precisa ser lojista** |
+| Lojista (responsável) | Painel da própria empresa e unidades: produtos, estoque, pedidos, anúncios, cadastro, equipe |
+| Equipe do lojista | Mesmo painel, com permissões por área **[PENDENTE: matriz]** |
+| Admin do marketplace | Aprovação de lojas, moderação, categorias, telas de acesso, financeiro, regras, auditoria |
+| Associação parceira | Relatórios de adesão dos associados **[PROPOSTA]** (sem tela ainda) |
 
+- **O que exige login:**
+
+| Ação | Exige |
+| --- | --- |
+| Navegar, buscar, montar sacola, ver o resumo do checkout, chamar um anunciante dos Classificados | Nada |
+| Avançar ao pagamento, ver pedido e conta, conversar, avaliar, publicar classificado | Conta de comprador |
+| Qualquer tela de `/painel` | Conta de lojista (login próprio em `/lojista/entrar`) |
+| Qualquer tela de `/admin` | Papel admin (na demonstração, aberta) |
+
+- As contas de comprador e de lojista são separadas, com telas de entrada e cadastro próprias.
+- Depois de entrar, a pessoa volta para a tela de onde saiu. Só caminhos do próprio site são aceitos (§13.6.1). **[DECIDIDO]**
 - Autorização **sempre no servidor**, por recurso: comprador A não vê pedidos de B; equipe de uma empresa não vê outra, nem por URL nem por API (PRD-01).
 - Empresa, estabelecimento (unidade/filial) e usuário são entidades diferentes. Uma empresa pode ter várias unidades, cada uma com **cadastro e aprovação próprios**; unidade não aprovada não vende (PRD-02).
+- **Permissões da equipe por área:** Pedidos, Produtos, Estoque, Financeiro, Anúncios e Equipe. O responsável tem todas e não pode perdê-las. Papéis de exemplo: Atendimento (Pedidos, Estoque) e Marketing (Produtos, Anúncios).
 
 ## 5. Jornada do comprador
 
 ### 5.1 Navegação
-- Home geral com, nesta ordem: carrossel patrocinado (H1), atalhos de categoria, faixa de confiança, **Mais vendidos**, anúncio em faixa (M1), **Melhores preços** (com produto patrocinado C1), vitrine "Direto das confecções" (identidade local), **Em alta**, dupla de anúncios (M2), **Lojas da cidade** e chamada para lojistas.
-- Cada **categoria** tem página própria com a mesma lógica: banner de topo (K1), Mais vendidos da categoria, Melhores preços, todos os produtos com filtros e anúncio lateral (L1).
-- Filtros mínimos: mais vendidos, menor preço, maior desconto, chega hoje, retirada na loja, lojas oficiais.
-- **[DECIDIDO pelo PO 16/12/2026]** Mobile/PWA: cabeçalho com marca, acesso à conta, CEP, busca, categorias, favoritos e sacola. A **barra inferior** reúne Marketplace, Classificados e Perto de mim, com a aba ativa voltada para o conteúdo acima. **[DECIDIDO pelo PO 16/12/2026]** No celular ela fica fixa e colada no rodapé da tela, de ponta a ponta (não flutua mais): o conteúdo se esmaece numa faixa de 28 px acima dela e a aba ativa se une à página, o mesmo efeito das abas do computador. Depois do rodapé do site há uma faixa na cor da página (`h-bottom-nav`) para o esmaecido não cair sobre o rodapé escuro. Na página de produto, a barra dá lugar à barra de compra fixa.
+- **Home**, nesta ordem: carrossel patrocinado (H1), atalhos de categoria, faixa de confiança, sugestões das buscas recentes (se permitidas), **Mais vendidos**, anúncio em faixa (M1), **Melhores preços** (com produto patrocinado C1), vitrine "Direto das confecções" (identidade local), **Em alta** (1º item patrocinado), dupla de anúncios (M2), **Lojas da cidade** e chamada para lojistas.
+- Cada **categoria** tem página própria com a mesma lógica: banner de topo (K1), subcategorias, Mais vendidos, Melhores preços, todos os produtos com filtros e anúncio lateral (L1).
+- **Categorias atuais:** Moda e vestuário · Casa e construção · Cama, mesa e banho · Móveis e decoração · Mercado · Celulares e eletrônicos · Esporte e lazer · Beleza e saúde · Infantil · Livros e digitais · Pet.
+- **Ordenação:** mais vendidos (padrão), menor preço, maior desconto. **Filtros rápidos:** chega hoje, retirada na loja, lojas oficiais.
+- **Filtros laterais:** subcategoria, preço, marca, loja, característica e atributos (ex.: Material, Tamanho), com contagem. Dentro de um atributo, as opções somam (OU); entre atributos diferentes, restringem (E); características marcadas precisam existir todas no produto. Ficam na URL e podem ser compartilhados (§13.8 e §13.16).
+- **Busca** por nome do produto, categoria ou loja. A página de busca não é indexada.
+- **Sugestões das buscas recentes:** aparecem na home e na sacola só para quem aceitou todos os cookies, inclusive visitantes. O navegador guarda até 32 IDs de produtos por cidade (até 12 por busca), nunca o texto digitado, e mostra até 8. Ficam de fora produto indisponível, já na sacola ou já comprado. "Limpar buscas recentes" ou revogar os cookies apaga tudo (§13.26).
+- **[DECIDIDO pelo PO 16/12/2026]** Mobile/PWA: cabeçalho com marca, acesso à conta, CEP, busca, categorias, favoritos e sacola. A **barra inferior** reúne Marketplace, Classificados e Perto de mim, com a aba ativa voltada para o conteúdo acima. No celular ela fica fixa e colada no rodapé da tela, de ponta a ponta (não flutua mais): o conteúdo se esmaece numa faixa de 28 px acima dela e a aba ativa se une à página, o mesmo efeito das abas do computador. Depois do rodapé do site há uma faixa na cor da página (`h-bottom-nav`) para o esmaecido não cair sobre o rodapé escuro. Na página de produto, a barra dá lugar à barra de compra fixa.
+- No computador, as três áreas são abas abaixo do cabeçalho, e o botão "Categorias" abre o mega menu. Ao lado dele corre o letreiro de ofertas (vaga T1).
 
 ### 5.2 Localização e cobertura (PRD-03, PRD-09)
-- O CEP orienta as ofertas. Fora da cobertura, a compra é **bloqueada também por acesso direto** (URL do produto).
+- **Primeira visita:** um modal pergunta "Onde você quer receber?" (cidade + CEP), sem bloquear a navegação. Sem resposta, vale o CEP padrão da cidade.
+- O CEP orienta as ofertas. A área atendida é definida pelos 5 primeiros dígitos. Fora da cobertura, a compra é **bloqueada também por acesso direto** (URL do produto).
 - Trocar o CEP sinaliza itens incompatíveis, e o checkout revalida.
-- **Entrega:** frete = distância **pelas ruas** (rota real) × tarifa por km da loja. No protótipo a distância é fixa (3,4 km) e o frete mínimo é R$ 6. **[PROPOSTA]**
+- **Entrega:** frete = distância **pelas ruas** (rota real) × tarifa por km da loja, com mínimo de R$ 6. Na demonstração a distância é fixa (3,4 km). **[PROPOSTA]**
+- **Frete grátis por loja [PROPOSTA]:** cada loja define (ou não) um valor mínimo, conta só o subtotal dela e o custo é dela. A sacola mostra "Faltam R$ X para frete grátis nesta loja".
 - **Retirada:** grátis, só quando a cidade do comprador é a mesma da unidade, sem limite de km. Ampliar a entrega não amplia a retirada.
+- **Produto digital:** sem frete, sem endereço e sem depender do CEP. **[PROPOSTA]**
 
 ### 5.3 Produto
+- **Tipos:** simples, com variações, kit fechado, kit aberto ("monte o seu") e digital.
 - O comprador **nunca vê o saldo numérico**; vê Disponível, Últimas unidades ou Indisponível.
-- **[PROPOSTA]** "Últimas unidades" quando saldo disponível ≤ estoque mínimo do lojista.
-- Variações obrigatórias precisam ser escolhidas antes de adicionar (PRD-05).
-- Kits têm ao menos dois produtos distintos e consomem o estoque dos componentes.
+- **[PROPOSTA]** "Últimas unidades" quando o disponível para venda (§8) é menor ou igual ao estoque mínimo do lojista.
+- Variações obrigatórias precisam ser escolhidas antes de adicionar (PRD-05). O botão "+" do cartão leva à página quando há variação.
+- **Kits** têm ao menos dois produtos distintos da mesma loja e consomem o estoque dos componentes.
+    - **Fechado:** composição e preço fixos; a disponibilidade é a pior entre os componentes.
+    - **Aberto [PROPOSTA]:** o comprador escolhe entre o mínimo e o máximo definidos pela loja; preço = soma dos escolhidos − desconto do kit (0% a 50%), arredondado no fim. O cartão mostra "a partir de".
+- Galeria de até 20 mídias, na ordem do lojista; a 1ª é a capa.
 - Mostrar sempre a identificação do fornecedor: nome, CNPJ e endereço da loja (Decreto 7.962/2013).
-- Selos: **Loja oficial** (registro de marca + cartão CNPJ + contrato social, sem volume mínimo) e **Indicada** (≥ 100 pedidos em um dia; mantém com média diária ≥ 100 nos últimos 6 meses, revisão semestral). **[DECIDIDO no PRD]**
+- Mostrar frete estimado, retirada e direito de arrependimento na própria página.
+- **Selos [DECIDIDO no PRD]:**
+    - **Loja oficial:** registro de marca + cartão CNPJ + contrato social, sem volume mínimo.
+    - **Indicada:** automática, com ≥ 100 pedidos em um dia; mantém com média diária ≥ 100 nos últimos 6 meses (revisão semestral).
 
 ### 5.4 Sacola e checkout (PRD-06)
-- O visitante monta a sacola e pode abrir o checkout sem conta. **O login e o cadastro acontecem no checkout**, com a sacola mantida. A identificação é obrigatória para avançar ao pagamento.
+- O visitante monta a sacola e pode abrir o checkout sem conta. **O login e o cadastro acontecem no checkout**, no bloco Contato, com a sacola e o endereço já digitado mantidos. A identificação é obrigatória para avançar ao pagamento.
 - Sacola **multiloja**, agrupada por loja. Frete por loja. Cada loja escolhe entrega ou retirada separadamente.
-- Checkout em 3 etapas: **Entrega → Pagamento → Revisão**.
-- A compra gera **pedido principal + subpedidos por estabelecimento** (ex.: 10501-A, 10501-B).
-- O servidor **revalida** preços, disponibilidade e cobertura ao confirmar.
+- Até 10 unidades por item. Adicionar abre a sacola lateral. Kits abertos com escolhas diferentes são itens diferentes.
+- Checkout em 3 etapas: **Entrega → Pagamento → Revisão**, com o resumo (miniaturas, quantidades, subtotal, frete e total) sempre à vista.
+- **Para avançar da Entrega:** estar identificado, todas as lojas atenderem o endereço e, se houver entrega, CEP, rua, número e bairro preenchidos. Pedido só com retirada ou só digital não exige endereço. O frete só entra no total quando o endereço está completo.
+- CPF para a nota fiscal na etapa Pagamento. Cada loja emite a nota da sua parte.
+- A compra gera **pedido principal + subpedidos por estabelecimento** (ex.: 10501-A, 10501-B), guardando nome e preço do momento da compra.
+- O servidor **revalida** preços, disponibilidade e cobertura ao confirmar. Clicar duas vezes não cria dois pedidos (chave de idempotência).
 - Antes de pagar, mostrar o **resumo das condições**: arrependimento em 7 dias, prazo contado após a confirmação do pagamento, garantia legal e link da política de privacidade.
 
 ### 5.5 Pagamento (PRD-07)
 - Pix e cartão de crédito. Provedor **[PENDENTE: PO-03]**, com suporte a split (loja/plataforma).
+- Pix: código válido por 30 minutos **[PROPOSTA]**. Cartão: parcelamento conforme o provedor (1 a 3 vezes é só ilustração).
 - Dados do cartão vão direto ao provedor (tokenização). **Nunca armazenar número nem CVV.**
 - Webhook de confirmação **idempotente**: evento repetido não duplica cobrança, baixa de estoque nem efeito financeiro.
-- Só pagamento confirmado libera o avanço operacional.
-- Comissão uniforme **só sobre produtos**; o frete pertence ao lojista; a taxa do provedor é descontada do lojista sem duplicar. Percentual **[PENDENTE]**.
+- Só pagamento confirmado libera o avanço operacional, o chat, a avaliação e o download.
+- Comissão uniforme **só sobre produtos**; o frete pertence ao lojista; a taxa do provedor incide uma vez sobre o valor cobrado e é descontada do lojista. Líquido da loja = produtos + frete − comissão − taxa. Percentuais **[PENDENTE]**.
 
 ### 5.6 Estados do pedido (por subpedido)
 - Entrega: realizado → pagamento confirmado → em separação → pronto para envio → saiu para entrega → entregue.
 - Retirada: realizado → pagamento confirmado → em separação → pronto para retirada → retirado.
 - Digital: realizado → pagamento confirmado → entregue (arquivo liberado).
-- Financeiro e operação são dimensões separadas. Cada loja avança só a sua parte. Análise administrativa bloqueia o avanço e exige motivo e auditoria.
+- `cancelado` encerra o subpedido: fecha o chat e impede a avaliação. O fluxo de cancelamento não tem tela **[PENDENTE: PO-04]**.
+- Financeiro e operação são dimensões separadas. Cada loja avança só a sua parte, um passo por vez. Análise administrativa bloqueia o avanço e exige motivo e auditoria.
 - Pós-venda (cancelamento, devolução, reembolso parcial/total, chargeback) **[PENDENTE: PO-04]**.
 
 ### 5.7 Conta
-- Meus dados, Pedidos, Endereços, Favoritos, Privacidade e dados, Sair.
+- Abas: Meus dados, Pedidos, Downloads, Conversas, Meus anúncios, Endereços, Favoritos, Privacidade e dados, Sair.
 - Editar o cadastro **não altera** dados históricos de pedidos. A recompra consulta preço e disponibilidade atuais.
+- O endereço é salvo na primeira compra com entrega.
+
+### 5.8 Depois da compra: conversa, download e avaliação
+- **Chat (PRD-13):** uma conversa por subpedido, só entre o comprador e aquela loja. **[PROPOSTA]** Abre com o pagamento confirmado, continua depois da entrega e fecha se o pedido for cancelado. Texto até 1000 caracteres; imagem JPG, PNG ou WebP até 5 MB. Aviso fixo para não enviar cartão nem senha.
+- **Downloads (PRD-15):** liberados no pagamento. **[PROPOSTA]** Até 5 downloads em 30 dias contados do pagamento; depois, falar com a loja. O link real é temporário e privado.
+- **Avaliação da loja [DECIDIDO]:** nota inteira de 1 a 5 e comentário opcional de até 500 caracteres, após o pagamento do subpedido e se ele não estiver cancelado. Uma avaliação por comprador e subpedido, sem edição.
+- A loja e seus produtos mostram três números separados: média das notas, quantidade de avaliações e quantidade de **itens vendidos** (unidades, não valor). Volume de vendas não é atestado de confiança.
+
+### 5.9 Classificados
+Detalhes de tela em §13.25.
+
+- **[DECIDIDO pelo PO]** Para pessoas comuns, de **produto e serviço**. Publicar é gratuito. O marketplace continua sendo das lojas.
+- **Sem intermediação:** não há sacola, pagamento, entrega, comissão nem garantia da plataforma. O interessado chama o anunciante pelo WhatsApp. Comprador não precisa de conta para ver nem para chamar.
+- **Anunciar exige conta** de comprador.
+- **Dois grupos [DECIDIDO]:**
+
+| Serviços (o que a pessoa faz) | Produtos (o que muda de dono) |
+| --- | --- |
+| Reformas e reparos | Bolos, doces e marmitas |
+| Limpeza e diaristas | Veículos |
+| Beleza e estética | Imóveis |
+| Aulas e cursos | Eletrônicos |
+| Fretes e mudanças | Casa e móveis |
+| Pets: banho, tosa e cuidados | Moda e acessórios |
+| | Esporte e lazer |
+| | Animais e acessórios |
+| | Outros |
+
+- **Campos do anúncio:**
+
+| Campo | Regra |
+| --- | --- |
+| Categoria | Obrigatória |
+| Tipo | Oferta ou procura. O rótulo muda: "Oferece serviço / Procura serviço", "À venda / Procura-se", "Sob encomenda" para comida |
+| Estado do item | Novo ou Usado, obrigatório em produtos; não existe em serviços nem em comida |
+| Título | 4 a 80 caracteres |
+| Descrição | 10 a 600 caracteres |
+| Bairro | Obrigatório; **nunca o endereço** |
+| Valor | Opcional; em branco vira "a combinar" |
+| WhatsApp | Obrigatório, com DDD; vem preenchido da conta |
+| Foto | Opcional, uma, JPG/PNG/WebP até 650 KB (limite da demonstração) |
+
+- **Filtros:** grupo e categoria, valor mínimo e máximo, negociação, estado do item, bairro, distância e busca por texto. Com faixa de valor, "a combinar" fica de fora.
+- **Distância:** com a localização autorizada, ordena do mais perto para o mais longe e permite limitar a 2, 5 ou 10 km. É em linha reta até o centro aproximado do bairro. Bairro desconhecido vai para o fim e sai quando há limite. A posição não é guardada.
+- **Ciclo do anúncio:** publicado → pausado ↔ reativado → excluído (com confirmação). Só o autor gerencia, em Conta › Meus anúncios. Pausado nunca aparece na lista pública.
+- **Publicidade:** faixas CL1 (topo) e CL2 (depois dos 6 primeiros anúncios), para lojas, com o selo "Patrocinado" (§9).
+- **[PENDENTE] Antes de abrir ao público:** moderação, denúncia, itens proibidos (inclusive as regras para venda de animais), limite de anúncios por pessoa, expiração, foto em armazenamento privado e proteção do telefone.
+
+### 5.10 Perto de mim
+Detalhes de tela em §13.23.
+
+- **[DECIDIDO pelo PO]** Mapa e lista de comércio e serviços da cidade (oficina, mercado, farmácia, restaurante, igreja etc.), com busca por nome, atividade ou bairro. Funciona sem localização.
+- **Quem aparece:** unidade de loja **aprovada e visível**, com endereço e ponto no mapa da própria cidade. Filial precisa estar aprovada. Loja oculta ou suspensa sai. Há também exemplos fictícios.
+- O ícone vem da atividade informada; atividade sem regra vira sacola.
+- O lojista marca o ponto por GPS ou no mapa; mudar o endereço apaga o ponto.
+- **Distância** em linha reta, do mais perto para o mais longe. **Não tem relação com o frete.**
+- **Rota de carro** pelas ruas, com distância e tempo sem trânsito, para destino a até 50 km. Se o serviço falhar, mostra a distância em linha reta. Há mapa em tela cheia.
+- **Privacidade:** a posição só é pedida depois do toque em "Usar minha localização" e só sai do aparelho para calcular a rota.
+- **[PENDENTE]** Provedor de rotas e de mapa contratado para produção; inclusão de serviços que não vendem no marketplace (hoje só existem como exemplo).
 
 ## 6. LGPD e Código de Defesa do Consumidor
 
-- **Cadastro:** nome, CPF (para nota fiscal), e-mail, celular, senha (mín. 8 caracteres). Checkboxes **não pré-marcados**:
+- **Cadastro:** nome e sobrenome, CPF com dígito válido (para nota fiscal), e-mail, celular com DDD, senha (mín. 8 caracteres, com letras e números **[PROPOSTA]**). Checkboxes **não pré-marcados**:
     - aceite de Termos de Uso + Política de Privacidade (obrigatório);
     - declaração de 18 anos ou mais (obrigatório);
     - ofertas por e-mail/WhatsApp (opcional e separado).
 - Registrar o **consentimento** com data/hora, versão dos termos aceita e IP.
 - Bases legais: execução de contrato (compra, entrega, nota), obrigação legal (fiscal), legítimo interesse (antifraude) e consentimento (marketing, cookies de medição e anúncios).
 - Cada loja recebe **só os dados necessários** para atender o seu subpedido.
-- **Banner de cookies** com "Aceitar todos" e "Só necessários". A escolha é alterável em Conta › Privacidade.
-- **Central de privacidade:** baixar meus dados (portabilidade), corrigir, excluir conta (mantendo o que a lei exige, como notas fiscais) e revogar consentimentos. Mostrar o contato do encarregado (DPO) **[PENDENTE]**.
+- **Banner de cookies** com "Aceitar todos" e "Só necessários". A escolha é alterável em Conta › Privacidade. As sugestões por busca dependem de "Aceitar todos".
+- **Localização:** só com toque da pessoa, usada na tela e nunca salva (§5.9 e §5.10).
+- **Classificados:** o WhatsApp do anunciante é público por escolha dele; o endereço nunca é pedido.
+- **Central de privacidade:** baixar meus dados (portabilidade, em até 15 dias), corrigir, excluir conta (mantendo o que a lei exige, como notas fiscais) e revogar consentimentos. Mostrar o contato do encarregado (DPO) **[PENDENTE]**.
 - **CDC:**
     - direito de arrependimento em 7 dias (art. 49);
     - garantia legal de 90 dias;
@@ -125,21 +302,28 @@ Valores da identidade **Cianorte Tem** (guardada para o lançamento; é também 
     - confirmação imediata do pedido;
     - atendimento eletrônico (chat pós-compra, PRD-13).
 - **Publicidade:** todo anúncio leva o rótulo "Patrocinado" e o nome do anunciante, e as peças passam por moderação (CDC e CONAR).
-- Os textos jurídicos do protótipo são **provisórios**. A versão final é do jurídico.
+- Os textos jurídicos atuais são **provisórios**. A versão final é do jurídico.
 
-## 7. Painel do lojista
+## 7. Lojista e administração
 
 ### 7.1 Adesão
-1. Empresa: CNPJ, razão social, nome fantasia, IE.
-2. Responsável: nome, CPF, e-mail, celular.
-3. Unidade: endereço, horário de funcionamento.
-4. Recebimento: conta cadastrada **no provedor de pagamento** (split).
-5. Documentos: cartão CNPJ (obrigatório); contrato social e registro de marca (para o selo Loja oficial).
-6. Aceite do Contrato do Lojista.
+1. **Acesso:** em "Quero vender", o lojista cria o login (loja, CNPJ, responsável, e-mail, celular, senha e termos) e já entra no painel com a loja em rascunho e oculta.
+2. **Cadastro em 6 etapas**, com salvamento automático e retomada de onde parou:
 
+| Etapa | Exige |
+| --- | --- |
+| Empresa | CNPJ válido, razão social, nome fantasia; IE opcional |
+| Responsável | Nome e sobrenome, CPF válido, e-mail, celular |
+| Unidade | CEP, rua, número, bairro; horário, atividade e ponto no mapa |
+| Recebimento | Conta conectada **no provedor de pagamento** (split) |
+| Documentos | Cartão CNPJ obrigatório; contrato social e registro de marca só para o selo Loja oficial. PDF, JPG ou PNG até 5 MB |
+| Revisão | Aceite do Contrato do Lojista |
+
+3. **Análise** pela administração, em até 2 dias úteis **[PROPOSTA]**.
+
+- Status: `rascunho` → `em_analise` → `aprovada` | `reprovada` | `suspensa`. **[PROPOSTA]** Reprovação sempre com motivo visível ao lojista.
+- Antes da aprovação, o lojista pode montar produtos e estoque, mas nada aparece na vitrine.
 - **Logo da loja:** no cadastro, o lojista pode selecionar uma imagem JPG, PNG ou WebP de até 2 MB, visualizar e salvar. Na demonstração, a imagem é reduzida e guardada no navegador por cidade e loja, aparecendo na vitrine, no painel e nos anúncios. No back-end, a logo deve ser armazenada por estabelecimento e disponibilizada pela API.
-
-- Status: `rascunho` → `em_analise` → `aprovada` | `reprovada` | `suspensa`. **[PROPOSTA]** Prazo de análise de até 2 dias úteis.
 
 ### 7.2 Loja visível
 - Interruptor **"Loja visível no marketplace"**. Só pode ser ligado com status `aprovada`.
@@ -147,24 +331,101 @@ Valores da identidade **Cianorte Tem** (guardada para o lançamento; é também 
 
 ### 7.3 Produtos e moderação (PRD-04)
 - Tipos: simples, com variações, kit e digital (download, sem cursos em vídeo).
-- Produto novo e alterações **editoriais** (nome, fotos, descrição, categoria) exigem aprovação.
-- **Preço e estoque atualizam na hora**, sem moderação. Aprovar conteúdo não restaura preço ou estoque antigos.
-- Alterar o preço pode gerar um aviso de ofertas equivalentes de outras lojas, sem bloquear a mudança (PRD-18).
+
+| Muda **na hora** | Vai para a **moderação** |
+| --- | --- |
+| Preço, preço "de", estoque (inclusive por opção), estoque mínimo | Nome, fotos, descrição, categoria; **[PROPOSTA]** marca, características, atributos, variações, composição do kit e arquivo digital |
+
+- Produto novo só aparece depois de aprovado. Durante a análise de uma alteração, a vitrine mostra a versão publicada.
+- Aprovar conteúdo **não restaura** preço ou estoque antigos. Reprovar mantém a versão publicada e mostra o motivo ao lojista.
+- **Regras do cadastro:**
+
+| Campo | Regra |
+| --- | --- |
+| Nome | 3 a 120 caracteres |
+| Descrição | Até 2000 caracteres |
+| Características | Até 10 |
+| Preço | Maior que zero; o preço "de" precisa ser maior que o de venda |
+| SKU | Único por loja, até 40 letras, números, ponto, hífen ou sublinhado; cada opção de variação tem o seu |
+| GTIN/EAN | Opcional, com dígito verificador |
+| Variações | Ao menos 2 opções com nomes diferentes |
+| Kit | Ao menos 2 produtos distintos da própria loja; desconto do kit aberto de 0% a 50% |
+| Mídias | 1 a 20, ao menos uma foto, texto alternativo em todas |
+| Arquivos **[PROPOSTA]** | Foto até 10 MB, vídeo MP4/WebM até 50 MB, digital PDF/EPUB/ZIP até 200 MB |
+
+- **Preço comparado (PRD-18):** ao digitar o preço, o lojista vê se está abaixo, dentro ou acima das ofertas equivalentes. Só aparece com GTIN válido, é informativo e não bloqueia.
 
 ### 7.4 Entrega e operação
-- Tarifa por km, horário de corte (padrão 15h; mudar o corte só afeta novas compras), retirada sim/não e filiais.
+- A loja oferece entrega, retirada ou as duas (ao menos uma).
+- Tarifa por km até R$ 20 e distância máxima de 1 a 50 km, padrão 10 km. **[PROPOSTA]**
+- Frete grátis a partir de um valor: opcional, pago pela loja.
+- **Horário de corte** (padrão 15h, horário de São Paulo): pago até o corte sai hoje; depois, amanhã. Mudar o corte só afeta novas compras. Calendário e fórmula de prazo **[PENDENTE: PO-05]**.
+- **Trajeto de teste:** o lojista digita um CEP e confere distância, frete e prazo.
+- **Filiais:** cada uma tem endereço, horário, atividade e ponto no mapa, entra em análise e só vende depois de aprovada.
+
+### 7.5 Visão geral
+- Situação da loja, vendas do dia, pedidos a separar, visitas, estoque baixo, avaliações, pedidos por situação e pedidos recentes.
+- O bloco "O que precisa da sua atenção" fica em destaque: pedidos para separar, estoque baixo, conteúdo em moderação e lances. **[DECIDIDO]**
+
+### 7.6 Pedidos e conversas
+- Filtros: Todos, A separar, Concluídos. A loja vê e avança só os seus subpedidos, seguindo §5.6.
+- Pedido sem pagamento confirmado ou em análise administrativa não avança.
+- Conversas: só as dos subpedidos da própria loja, com contagem de não lidas (§5.8).
+
+### 7.7 Financeiro
+- Vendas, comissão, taxa, líquido e extrato por pedido, por mês.
+- **Disponível para saque:** pedidos entregues ou retirados. **A liberar:** pagos e ainda não concluídos. Prazos reais dependem do provedor.
+- Estornos e devoluções entram como lançamentos negativos **[PENDENTE: PO-04]**.
+- Limite da demonstração: os pedidos fictícios do painel não separam produto e frete, por isso a tela calcula a comissão sobre o total. A regra continua sendo **só sobre produtos**, como no financeiro do admin.
+
+### 7.8 Vitrine da loja
+- Personalização **só para lojas Oficiais e Indicadas**. Perdeu o selo, a página volta ao padrão e os módulos ficam guardados.
+- Módulos ordenáveis: banner horizontal, mosaico (até 4 imagens), produtos em carrossel ou em grade, categorias da loja e vídeo vertical. Sem HTML, CSS ou JavaScript. Mídias passam por moderação.
+- A home da cidade é da plataforma; espaço nela só por anúncio.
+
+### 7.9 Equipe
+- Cada pessoa tem login próprio e vê só as áreas liberadas (§4). Ações sensíveis (preço, estoque, repasse, equipe) ficam na auditoria.
+
+### 7.10 Estoque e anúncios
+- Estoque: §8. Anúncios pagos: §9.
+
+### 7.11 Administração da plataforma
+Detalhes de tela em §13.11, §13.15 (categorias), §13.16 e §13.18 (telas de acesso).
+
+- Cada cidade tem a sua administração.
+- **Toda decisão que nega, bloqueia, revoga ou muda regra exige motivo** (mínimo de 10 caracteres **[PROPOSTA]**) e vai para a **auditoria**: quem, quando, ação, alvo e motivo. Registros não são editáveis.
+
+| Tela | Regras |
+| --- | --- |
+| Visão geral | Vendas pagas, comissão, lojas ativas, pedidos e pendências |
+| Lojas › Cadastros | Aprovar só com cartão CNPJ e contrato aceito |
+| Lojas › Lojas | Suspender (some da vitrine; pedidos em andamento continuam) e reativar. Conceder Loja oficial só com os 3 documentos; Indicada é automática |
+| Lojas › Filiais | Aprovar ou reprovar cada unidade |
+| Categorias | Criar, editar e excluir categorias e subcategorias |
+| Moderação | Produtos novos, alterações editoriais, artes de anúncio e frases do letreiro |
+| Pedidos | Todos os subpedidos da cidade; colocar em análise (bloqueia o avanço) e liberar |
+| Financeiro | Repasse por loja: produtos, frete, comissão, taxa e líquido |
+| Telas de acesso | Textos, cores, fundo e banner das 4 telas de entrada e cadastro, com prévia |
+| Regras | Comissão de 0% a 30% **[PROPOSTA]**, válida para pedidos novos. CEPs, frete mínimo e taxa só para leitura |
+| Auditoria | Busca nos registros |
+
+- **Categorias:** nome com ao menos 2 caracteres e sem repetição (ignora maiúsculas e acentos). O identificador não muda ao renomear, o que preserva links. Não dá para excluir categoria ou subcategoria em uso: antes é preciso reclassificar os itens.
+- **Banner das telas de acesso:** imagem, texto, link interno ou HTTPS e período. Se for patrocinado, o anunciante é obrigatório.
+- **Ainda não existe [PENDENTE]:** cupons e frete grátis da plataforma (PO-08), notificações (PO-09), curadoria da home, logística por transportadora (PO-05) e moderação de classificados.
 
 ## 8. Estoque e API aberta
 
 **Objetivo:** o comprador nunca comprar algo que a loja física já vendeu.
 
 - **Modos de sincronização:**
-    - **Manual:** o lojista ajusta no painel.
-    - **Planilha:** CSV `sku;quantidade`.
+    - **Manual:** o lojista ajusta saldo e mínimo no painel, inclusive por opção de variação.
+    - **Planilha:** CSV com as colunas `sku` e `quantidade`, separadas por `;` ou `,`. A quantidade (inteira, não negativa) **substitui** o saldo. SKU desconhecido, repetido ou vazio, ou quantidade inválida, recusa o arquivo inteiro. O painel também exporta o CSV.
     - **API aberta:** o sistema da loja empurra o saldo.
-- **Reserva de segurança por produto:** unidades guardadas para o balcão.
+- **Reserva de segurança:** unidades de cada produto guardadas para o balcão. Hoje a loja define um valor único, aplicado a todos os seus produtos.
     - Disponível para venda = saldo − reserva − reservas de pedidos não entregues.
-- **Reserva de estoque no checkout:** ao criar o pedido, reservar; ao confirmar o pagamento, baixar; ao expirar ou cancelar, liberar. Compra concorrente **não gera saldo negativo** (lock/transação).
+- **Pausar a venda** deixa o produto Indisponível sem apagar o saldo. Zerar ou pausar não exclui o cadastro.
+- Kit e produto digital não têm estoque próprio.
+- **Reserva de estoque no checkout:** ao criar o pedido, reservar; ao confirmar o pagamento, baixar; ao expirar ou cancelar, liberar. Kits e itens avulsos somam a demanda por produto. Compra concorrente **não gera saldo negativo** (lock/transação).
 - Um SKU é único por loja. O lojista usa o **mesmo SKU** do sistema da loja física.
 - **Endpoints** (autenticação por chave da API da loja, `Authorization: Bearer`):
 
@@ -179,60 +440,86 @@ Valores da identidade **Cianorte Tem** (guardada para o lançamento; é também 
 - **Chave da API:** mostrada por inteiro só uma vez; "gerar nova" revoga a anterior em 24 h.
 - **Painel:** última sincronização, falhas nas últimas 24 h e histórico de movimentações (reabastecimento, ajuste manual, saída automática por venda).
 - **Rate limit [PROPOSTA]:** 60 req/min por loja; lote de até 500 itens.
+- Na demonstração, só os modos Manual e Planilha funcionam de fato, no navegador. API, chave e webhooks são apresentação.
 
 ## 9. Publicidade (anúncios)
 
-- **[DECIDIDO]** A demonstração mostra criativos com imagem no topo e na lateral de todas as categorias de Cianorte. O anúncio de móveis “Sala nova até o Natal” continua visível como destaque adicional, inclusive nas demais categorias. As demais peças de categoria usam lojas com produtos naquela categoria.
+- Só loja do marketplace compra vaga. A loja escolhe num **mapa do site**, separado por página inicial, categoria e classificados.
+- **[DECIDIDO]** As vagas K1 e L1 são vinculadas à categoria de atuação da loja, cada uma com sua contratação e período.
+- **[DECIDIDO]** H1 é um carrossel automático com até quatro anunciantes, controles manuais e pausa.
+- **[DECIDIDO]** A demonstração mostra criativos com imagem no topo e na lateral de todas as categorias de Cianorte. O anúncio de móveis "Sala nova até o Natal" continua visível como destaque adicional, inclusive nas demais categorias. As demais peças de categoria usam lojas com produtos naquela categoria.
 - **[DECIDIDO]** Cada anunciante da demonstração tem identidade fictícia nos anúncios. As fotos ficam visíveis com um véu neutro uniforme por padrão; o degradê continua disponível para peças que o solicitarem.
 
-- **[DECIDIDO]** A central apresenta mapas separados para a página inicial e para as páginas de categoria. As vagas K1 e L1 são vinculadas à categoria de atuação da loja, cada uma com sua contratação e período.
-- **[DECIDIDO]** H1 é um carrossel automático com até quatro anunciantes, controles manuais e pausa.
-- **[PROPOSTA]** Na demonstração, H1 usa R$ 2.000 por dia e os banners M1 e M2 usam R$ 500 por dia. Os valores e a unidade de cobrança precisam de confirmação comercial.
-- Esses exemplos de H1, M1 e M2 substituem os valores anteriores da tabela abaixo.
-
 ### 9.1 Mapa de vagas
-O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em lance, Ocupada), o formato e o preço.
 
-| Vaga | Onde | Desktop | Celular | Rotação | Tabela/dia **[PROPOSTA]** |
-| --- | --- | --- | --- | --- | --- |
-| H1 | Carrossel do topo da home | 1200×400 | 800×600 | até 4 | R$ 60 |
-| M1 | Faixa entre Mais vendidos e Ofertas | 1200×180 | 800×300 | até 2 | R$ 35 |
-| M2 | Dupla antes de Lojas | 2× 580×240 | 800×330 | até 2 | R$ 22 |
-| C1 | Produto patrocinado em Ofertas/Em alta | mídia do produto | mídia do produto | até 3 | R$ 12 |
-| K1 | Topo de cada categoria | 1200×300 | 800×400 | até 3 | R$ 28 |
-| L1 | Lateral da categoria (no mobile, após o 6º produto) | 300×600 | 800×300 | até 2 | R$ 18 |
+| Vaga | Onde | Compra | Desktop | Celular | Rotação | Tabela/dia **[PROPOSTA]** |
+| --- | --- | --- | --- | --- | --- | --- |
+| H1 | Carrossel do topo da home | Lance | 1200×400 | 800×600 | até 4 | R$ 2.000 |
+| M1 | Faixa entre Mais vendidos e Melhores preços | Direta | 1200×180 | 800×300 | até 2 | R$ 500 |
+| M2 | Dupla antes de Lojas | Direta | 2× 580×240 | 800×330 | até 2 | R$ 500 |
+| C1 | Produto patrocinado em Melhores preços/Em alta | Direta | mídia do produto | mídia do produto | até 3 | R$ 12 |
+| K1 | Topo de cada categoria | Direta | 1200×300 | 800×400 | até 3 | R$ 28 |
+| L1 | Lateral da categoria (no celular, após o 6º produto) | Direta | 300×600 | 800×300 | até 2 | R$ 18 |
+| T1 | Letreiro da barra do topo, em todas as páginas da vitrine | Direta | texto até 80 caracteres | igual | até 8 | R$ 150 |
+| CL1 | Topo dos Classificados | Direta | 1200×220 | 800×300 | até 2 | R$ 300 |
+| CL2 | Meio dos Classificados, após os 6 primeiros anúncios | Direta | 1200×180 | 800×300 | até 2 | R$ 150 |
 
+- Todos os valores e a forma de compra aguardam confirmação comercial. C1, K1 e L1 ainda estão na escala da primeira tabela, bem abaixo das demais: rever juntos.
+- **Situação da vaga:** Livre, Em lance ou Ocupada. Vaga ocupada pode ser reservada para o próximo período. Sem anunciante, a K1 mostra o convite "Anuncie no topo de <categoria>".
 - **Arquivo:** JPG, PNG ou WebP até 500 KB, com textos a 40 px das bordas. Há um modelo pronto para quem não tem arte.
-- **Rótulo:** todo anúncio exibe "Patrocinado" + nome da loja. Anúncio não pode poluir a navegação: no máximo um bloco de anúncio entre duas seções de produtos.
+- **Rótulo:** todo anúncio exibe "Patrocinado" + logo ou sigla + nome da loja, num selo que o lojista não edita. Anúncio não pode poluir a navegação: no máximo um bloco de anúncio entre duas seções de produtos.
 
 ### 9.2 Tempo e preço **[PROPOSTA]**
 - **Unidades:** horas (mínimo 6, máximo 72), dias (1 a 30), semanas (1 a 4) ou 1 mês. **Teto: 30 dias por contratação.**
 - **Valor de tabela:** hora = 8% da diária; semana = 7 × diária; mês = 30 × diária. Quanto mais tempo, maior o total.
 - **Ao fim do período:** quem ocupa tem preferência de renovação pelo mesmo valor até 48 h antes do fim; senão, a vaga volta para a disputa.
 
-### 9.3 Lances **[PROPOSTA]**
-- **Vaga Livre:** contrata pelo valor de tabela ou dá lance maior por prioridade na rotação.
-- **Vaga Em lance:** lance mínimo = lance atual + R$ 2/dia. Ganha o maior lance por dia; em empate, o lance mais antigo.
-- **Vaga Ocupada:** lance para o próximo período.
-- **Cobrança:** só se o lance vencer. Anúncio reprovado na moderação é reembolsado.
-- **Estados da campanha:** `lance_ativo`, `lance_superado`, `vencedor_aguardando_arte`, `arte_em_analise`, `no_ar`, `encerrada`, `reprovada`.
+### 9.3 Compra, lance e campanha **[PROPOSTA]**
+- **H1 só por lance; as demais só por compra direta**, pelo valor de tabela.
+- **Lance:** em disputa, mínimo = lance atual + R$ 2/dia; sem disputa, o valor de tabela. Ganha o maior lance por dia; em empate, o mais antigo. Só paga quem vence.
+- **A arte só é enviada depois da compra**, e fica vinculada à loja. **[DECIDIDO]**
+- **Estados da campanha:**
+
+| Estado | Significa | Próximo |
+| --- | --- | --- |
+| `lance_ativo` | Lance vencendo | `aguardando_arte` ou `lance_superado` |
+| `lance_superado` | Perdeu a disputa, sem cobrança | fim |
+| `aguardando_arte` | Espaço garantido (lance vencido ou compra direta) | `arte_em_analise` |
+| `arte_em_analise` | Na moderação da plataforma | `no_ar` ou `reprovada` |
+| `reprovada` | Com motivo; pode reenviar | `arte_em_analise` ou reembolso, se não reenviar antes do início |
+| `no_ar` | Exibida | `encerrada` |
+| `encerrada` | Período terminou | fim |
+
+- **Arte:** "Foto + texto" (título até 40 caracteres, apoio até 70, botão de uma lista fixa) ou "Arte pronta" (com texto alternativo de 5 a 120 caracteres). Imagem que precise ser ampliada mais de 1,3× é recusada. Clique leva à loja ou à categoria dela. Editor em §13.12.
+- **Letreiro (T1):** só a frase e o destino, com a mesma moderação.
+- **Moderação confere:** texto legível, sem promessa enganosa (CDC e CONAR) e destino correto.
 
 ## 10. Modelo de dados (entidades mínimas)
 
-- **[DECIDIDO]** O comprador pode avaliar cada loja após o pagamento do seu subpedido. A loja e seus produtos apresentam a média, a quantidade de avaliações e a quantidade de itens vendidos como métricas distintas. Na demonstração, avaliações novas ficam no navegador e vendas usam os dados fictícios do catálogo. No back-end, registrar e agregar as avaliações por tenant e estabelecimento, com uma avaliação por comprador e subpedido.
+| Grupo | Entidades |
+| --- | --- |
+| Plataforma | `Tenant`, `Categoria`, `Subcategoria`, `ConfigTelaAcesso`, `Auditoria` |
+| Pessoas | `Usuario`, `Consentimento`, `Endereco`, `Favorito` |
+| Lojas | `Empresa`, `Estabelecimento` (unidade, com atividade e ponto no mapa), `MembroEquipe`, `DocumentoEmpresa`, `Selo`, `ModuloVitrine`, `AvaliacaoLoja` |
+| Catálogo | `Produto`, `Variacao`, `AtributoProduto`, `ComponenteKit`, `Midia`, `ArquivoDigital`, `ModeracaoConteudo` |
+| Estoque | `Estoque` (por SKU/unidade), `MovimentoEstoque`, `ReservaEstoque`, `ChaveApi`, `WebhookEndpoint`, `EntregaWebhook` |
+| Compra | `Sacola`, `ItemSacola`, `Pedido`, `Subpedido`, `ItemPedido`, `EventoPedido`, `AnaliseAdministrativa`, `Pagamento`, `EventoPagamento`, `Repasse`, `Download` |
+| Conversa | `Conversa` (uma por subpedido), `Mensagem` |
+| Publicidade | `VagaAnuncio`, `TabelaPrecoVaga`, `Lance`, `Campanha`, `CriativoAnuncio` |
+| Classificados | `Classificado` (autor, categoria, tipo, estado, bairro, situação), `Bairro` (centro aproximado), `Denuncia` **[PENDENTE]** |
 
-`Tenant`, `Usuario`, `Consentimento`, `Endereco`, `Empresa`, `Estabelecimento` (unidade), `MembroEquipe`, `DocumentoEmpresa`, `Categoria`, `Produto`, `Variacao`, `ComponenteKit`, `Midia`, `ModeracaoConteudo`, `Estoque` (por SKU/unidade), `MovimentoEstoque`, `ReservaEstoque`, `ChaveApi`, `WebhookEndpoint`, `EntregaWebhook`, `Sacola`, `ItemSacola`, `Pedido`, `Subpedido`, `ItemPedido`, `EventoPedido`, `Pagamento`, `EventoPagamento`, `Repasse`, `Favorito`, `VagaAnuncio`, `TabelaPrecoVaga`, `Lance`, `Campanha`, `CriativoAnuncio`, `Selo`, `Auditoria`.
-
+- Tudo pertence a um tenant.
 - Valores monetários sempre em **centavos (inteiro)**.
 - Datas em **UTC** no banco, exibidas em `America/Sao_Paulo`.
 - Subpedido guarda uma **cópia** dos dados da unidade e do comprador no momento da compra.
+- Avaliações são agregadas por tenant e estabelecimento, com uma por comprador e subpedido.
 
 ## 11. Contratos de API que o front espera (rascunho)
 
 | Front (arquivo/rota) | Endpoint |
 | --- | --- |
-| `CITY` | `GET /v1/tenant` |
-| Home | `GET /v1/vitrine/home` (seções + anúncios ativos por vaga) |
+| Cidade | `GET /v1/tenant` |
+| Home | `GET /v1/vitrine/home` (seções + anúncios ativos por vaga), `GET /v1/vitrine/letreiro` |
 | Categoria | `GET /v1/categorias`, `GET /v1/categorias/{id}/vitrine?ord=&f=&cep=` |
 | Busca | `GET /v1/produtos?q=&cat=&ord=&cep=&pagina=` |
 | Produto | `GET /v1/produtos/{id}?cep=` (inclui disponibilidade, frete e retirada para o CEP) |
@@ -240,9 +527,14 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 | Sacola | `GET/PUT /v1/sacola` (por sessão anônima; funde com a do usuário no login) |
 | Checkout | `POST /v1/checkout/cotacao`, `POST /v1/pedidos` (Idempotency-Key) |
 | Pagamento | `POST /v1/pedidos/{id}/pagamento`, `POST /v1/webhooks/pagamento` |
-| Conta | `POST /v1/auth/cadastro`, `POST /v1/auth/entrar`, `GET /v1/me`, `GET /v1/me/pedidos`, `POST /v1/me/privacidade/exportar`, `POST /v1/me/privacidade/excluir` |
+| Conta | `POST /v1/auth/cadastro`, `POST /v1/auth/entrar`, `POST /v1/auth/sair`, `GET /v1/me`, `GET /v1/me/pedidos`, `POST /v1/me/privacidade/exportar`, `POST /v1/me/privacidade/excluir` |
+| Classificados | `GET/POST/PATCH/DELETE /v1/classificados`, `GET /v1/me/classificados`, `GET /v1/vitrine/classificados` (CL1 e CL2) |
+| Lojista | `POST /v1/auth/lojista/entrar` |
 | Painel | `GET /v1/painel/resumo`, `GET/PATCH /v1/painel/pedidos`, `GET/POST/PATCH /v1/painel/produtos`, `PATCH /v1/painel/loja` (visível), `POST /v1/painel/cadastro` |
 | Anúncios | `GET /v1/anuncios/vagas`, `POST /v1/anuncios/lances`, `POST /v1/anuncios/contratacoes`, `POST /v1/anuncios/criativos` |
+| Admin | `/v1/admin/*` (papel admin e tenant conferidos no servidor) |
+
+**A definir com o back-end:** avaliações, conversas em tempo real, link temporário de download, pontos do Perto de mim, rota pelo servidor, categorias e telas de acesso.
 
 ## 12. Pendências (do PRD, seção 9)
 
@@ -258,13 +550,23 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 | PO-08 | Cupons e frete grátis |
 | PO-09 | Sessões, canais e retenção de dados |
 
-**Novas pendências deste protótipo:**
-- tabela real de preços das vagas e regras de leilão;
-- condições da parceria com a ACIC;
-- texto jurídico dos termos e da privacidade;
-- nome do encarregado (DPO).
+**Pendências surgidas na demonstração:**
+
+| Assunto | O que falta decidir |
+| --- | --- |
+| Publicidade | Tabela real de preços das 9 vagas, regras de leilão e venda do banner das telas de acesso |
+| Classificados | Moderação, denúncia, itens proibidos, limite por pessoa e expiração (§5.9) |
+| Perto de mim | Provedor de mapa e rota; quem cadastra serviços que não vendem no marketplace |
+| Parceria | Condições com a ACIC e relatórios para a associação |
+| Jurídico | Textos de termos, privacidade e contrato do lojista; nome do encarregado (DPO) |
+| Operadora | Razão social, CNPJ e endereço exibidos no rodapé |
+| Selo Indicada | Confirmar 100 pedidos em um dia (um documento antigo falava em 200, §16) |
+| Outras cidades | Destaque local da home, cores e associação de Maringá |
+| Infraestrutura | Provedor da VPS, backup, monitoramento e CI/CD de deploy (§14) |
 
 ## 13. Front-end (Next.js)
+
+Implementação e histórico de decisões, em ordem de data. As regras de negócio vigentes estão nas seções 1 a 12; em divergência com um trecho antigo daqui, valem elas.
 
 ### 13.1 Stack **[DECIDIDO 18/11/2026]**
 - **Next.js 15 (App Router) + TypeScript**, Tailwind CSS 3 (tokens no `tailwind.config.ts`), fontes Outfit e Inter locais via `next/font/local` (`apps/web/src/fonts`), ícones `lucide-react`, estado da sacola e da sessão em Zustand.
@@ -306,9 +608,11 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 ```
 
 ### 13.3 Rotas
-- **Comprador:** `/`, `/categorias`, `/c/[categoria]`, `/p/[produto]`, `/loja/[loja]`, `/lojas`, `/busca`, `/ofertas`, `/sacola`, `/checkout`, `/pedido/[id]`, `/entrar`, `/cadastro`, `/conta/[aba]` (`/conta` → `/conta/dados`), `/termos`, `/privacidade`, `/vender`.
-- **Admin:** `/admin`, `/admin/lojas` (`?aba=cadastros|lojas|filiais`), `/admin/moderacao`, `/admin/pedidos` (`?f=todos|abertos|analise|concluidos`), `/admin/financeiro`, `/admin/regras`, `/admin/auditoria`.
-- **Painel:** `/painel`, `/painel/pedidos`, `/painel/produtos`, `/painel/produtos/novo`, `/painel/estoque`, `/painel/anuncios`, `/painel/financeiro`, `/painel/vitrine`, `/painel/loja`, `/painel/equipe`, `/painel/cadastro`.
+- **Comprador:** `/`, `/categorias`, `/c/[categoria]`, `/p/[produto]`, `/loja/[loja]`, `/lojas`, `/busca`, `/ofertas`, `/sacola`, `/checkout`, `/pedido/[id]`, `/pedido/[id]/chat/[sub]`, `/conta/[aba]` (`dados`, `pedidos`, `downloads`, `conversas`, `anuncios`, `enderecos`, `favoritos`, `privacidade`; `/conta` → `/conta/dados`), `/classificados`, `/perto`, `/termos`, `/privacidade`, `/vender`, `/offline`.
+- **Acesso:** `/entrar`, `/cadastro`, `/lojista/entrar`, `/lojista/cadastro`.
+- **Admin:** `/admin`, `/admin/lojas` (`?aba=cadastros|lojas|filiais`), `/admin/categorias`, `/admin/moderacao`, `/admin/pedidos` (`?f=todos|abertos|analise|concluidos`), `/admin/financeiro`, `/admin/acesso`, `/admin/acesso/editor` (`?tela=`), `/admin/regras`, `/admin/auditoria`.
+- **Painel:** `/painel`, `/painel/pedidos`, `/painel/conversas`, `/painel/produtos`, `/painel/produtos/novo`, `/painel/produtos/[id]`, `/painel/estoque`, `/painel/anuncios` (`?vaga=`), `/painel/anuncios/arte/[id]`, `/painel/financeiro`, `/painel/vitrine`, `/painel/loja`, `/painel/equipe`, `/painel/cadastro`.
+- **Só desenvolvimento e demo:** `/dev/tokens`.
 - **Renderização por rota:** home, categorias e lojas em ISR (5 min); produto em ISR (60 s, pré-gerado por cidade); loja em ISR (5 min); categoria, busca e ofertas renderizadas no servidor a cada requisição, porque ordenação e filtros vêm da URL (`?ord=vendidos|menor|desconto&f=hoje|retirada|oficial`). Os filtros são links: funcionam sem JavaScript e podem ser compartilhados.
 - **SEO:** título, descrição e canonical por página; dados estruturados `WebSite` (home), `Product` com `Offer` e disponibilidade (produto) e `Store` (loja). O JSON-LD escapa `<` porque os textos vêm do lojista (proteção contra XSS). A busca não é indexada (`noindex`).
 - **Isolamento por cidade:** produto ou loja de outra cidade responde 404 (ex.: `/p/p1` em maringa.).
@@ -331,7 +635,7 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 
 ### 13.6 Ajustes de visual decididos na migração
 - **[DECIDIDO 18/11/2026] A marca não muda de cor no hover.** No protótipo, o `a:hover` global deixava o nome da cidade marinho sobre fundo marinho e ele sumia. O componente `Marca` fixa as cores nos próprios elementos.
-- **[DECIDIDO 18/11/2026] Barra de categorias sem corte:** o que não cabe na largura vai para o menu "Mais" no fim da barra (calculado pela largura real de cada item). Antes a última categoria aparecia cortada.
+- **[DECIDIDO 18/11/2026; substituído pelo letreiro em 19/11/2026, §13.13] Barra de categorias sem corte:** o que não cabe na largura vai para o menu "Mais" no fim da barra (calculado pela largura real de cada item). Antes a última categoria aparecia cortada.
 - **[DECIDIDO 18/11/2026] Cabeçalho:** saiu o link "Venda no <Cidade> Tem" (repetia o "Quero vender"). "Quero vender", na faixa de cima, virou uma etiqueta no formato do "Tem" da marca: fundo do acento da cidade, texto branco, bolinha e pesponto. "Entrar" virou botão branco com texto azul e ícone de pessoa, para ser achado de primeira.
 - **Acessibilidade (etapa 6):** tabelas com rolagem lateral são regiões focáveis pelo teclado; o nome lido pelos leitores de tela nos links de marca, anúncios, cartões de produto e vagas do mapa coincide com o texto visível; cinza-claro sobre fundo bege foi trocado pelo cinza de texto secundário; links no meio de texto são sublinhados; `.btn-sm` tem 44 px no celular (36 px no desktop).
 - **[PROPOSTA]** Botões de favoritar e "+" do cartão mantêm o círculo de 36 px do protótipo, mas a área clicável passou a ter 44 px (acessibilidade). As setas do carrossel passaram de 40 para 44 px.
@@ -363,7 +667,7 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 - **Manifest por cidade:** `/manifest.webmanifest` é gerado pelo host (nome, descrição, atalhos Ofertas/Sacola/Meus pedidos). Instalar em cianorte.* cria "Cianorte Tem"; em maringa.*, "Maringá Tem".
 - **Ícones por cidade:** `/icons/icon.svg`, `192.png`, `512.png`, `maskable-512.png` e `apple-180.png` são gerados com o monograma da marca (CT, MT…) e a etiqueta "Tem" na cor do acento da cidade (mesmo desenho do protótipo).
 - **Service worker** (`public/sw.js`, só em produção e HTTPS/localhost): estáticos do Next e ícones em cache; páginas públicas em **rede primeiro** com cópia para abrir offline (preço e estoque nunca saem do cache se houver rede); **conta, checkout, pedido, painel, sacola, entrar e cadastro nunca vão para o cache**; sem rede e sem cópia, mostra `/offline`.
-- **Barra inferior flutuante** no celular (etapa 2) e barra de compra fixa na página de produto (etapa 3).
+- **Barra inferior** no celular (flutuante na etapa 2; fixa no rodapé desde 16/12/2026, §5.1) e barra de compra fixa na página de produto (etapa 3).
 - **Vitest** (`npm test`): regras de frete, frete grátis, cobertura e retirada; disponibilidade pública; valor de anúncio, limites de tempo e lance mínimo; dinheiro; validações do cadastro; estados do subpedido; resolução da cidade pelo domínio.
 - **Playwright** (`npm run test:e2e`), em 390 px e 1440 px, contra o build de produção em modo demo: compra completa em duas lojas com cadastro (LGPD) e Pix; bloqueio fora da área; comprador nunca vê saldo; todo anúncio com "Patrocinado"; isolamento entre cidades; painel (avanço de pedido, loja visível, reserva de estoque, lances e teto de 4 semanas).
 - **Acessibilidade automática** (axe, WCAG 2.1 AA) nas principais páginas: falha em violação grave ou crítica (contraste, rótulos, nomes de botões). No celular, checa alvos de toque de 44 px na página de produto. Não substitui o teste manual com leitor de tela.
@@ -722,7 +1026,7 @@ O lojista vê um **mapa do site** com cada vaga, a situação dela (Livre, Em la
 - **Testes:** Vitest (`classificados.test.ts`: grupos, normalização, filtros, contagens, proximidade) e Playwright (`e2e/classificados-perto.spec.ts`: login obrigatório, estado do item, Meus anúncios, Serviços/Produtos com subcategorias, localização e faixas CL1/CL2), além de acessibilidade em `/classificados`.
 
 **Passagem para o Codex (16/12/2026): estado das entregas de Classificados e Perto de mim**
-- Duas branches, cada uma com seu PR para o `main` (abertos pelo link do push; nada foi mesclado):
+- Duas branches, cada uma com seu PR para o `main` (as duas já foram mescladas):
     - `feat/classificados-categorias`: tudo desta seção (§13.25) e a barra inferior fixa no rodapé do celular (§5.1, `MenuAreas.tsx` e `Rodape.tsx`).
     - `feat/perto-de-mim-rotas`: ícones por atividade no mapa, rota de carro pelas ruas (OSRM de demonstração, liberado no `connect-src`), "Ver mapa grande" em tela cheia. Documentado no fim de §13.23. Arquivos: `lib/regras/rota.ts`, `hooks/useRota.ts`, `components/localizacao/MapaGrande.tsx` e `MapaLocal.tsx`.
     - As duas mesclam sem conflito, em qualquer ordem. O `Icone.tsx` tem os mesmos ícones novos nas duas (alteração idêntica, de propósito).
@@ -803,11 +1107,7 @@ O protótipo anterior (pasta `Marketplace-Local`, v0.16, com 26 documentos) foi 
     - o aviso é só informativo: não bloqueia nem reajusta;
     - equivalência por GTIN/EAN validado, nunca só pelo título.
 
-**A trazer nas próximas versões** (já existem no protótipo anterior):
-- **Área de Administração:** sellers e filiais, aprovação de produtos com prévia das mídias, pedidos globais, financeiro, pagamentos, logística, cupons, notificações por e-mail/WhatsApp, selos, vitrines globais da home, regras de CEP/comissão e auditoria.
-- **Chat pós-compra:** imagens de até 5 MB.
-- **Área de downloads** para produtos digitais.
-- **Logística da loja:** distância máxima, trajeto de teste e horário de corte.
+**Já entregue depois desta revisão:** área de Administração (§7.11), chat pós-compra e área de downloads (§5.8) e logística da loja (§7.4). Seguem pendentes, do protótipo anterior: cupons, notificações por e-mail/WhatsApp e vitrines globais da home (§12).
 
 **Divergência a resolver:** o doc 09 do protótipo anterior fala em "mais de 200 pedidos em um dia" para o selo Indicada. O PRD v0.2 (mais recente) fala em 100. Este projeto segue o **PRD (100)** até decisão do PO.
 
